@@ -45,3 +45,8 @@ body{background:radial-gradient(ellipse at 15% 0%,#fff 0,transparent 47%),radial
 .aim-options button.selected{color:#50342f;background:#ffe29b;border-color:#fff1be;box-shadow:0 0 8px #ffcf7344}
 footer{color:#536f7b;border-top-color:#b6cdd4}
 @media(min-width:821px){.canvaswrap{background:radial-gradient(ellipse at center,#fff,#edf5f9)}}
+
+/* DAY 03 character abilities */
+.energycells i{width:auto;flex:1 1 0;min-width:0}
+.passive-detail{margin-top:5px;padding:6px 8px;border-radius:6px;background:#172f2c;color:#ffe29b;font-size:12px;line-height:1.4;text-align:center;border:1px solid #668578}
+.ability small{line-height:1.35}

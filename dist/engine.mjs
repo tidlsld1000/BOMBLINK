@@ -28,6 +28,7 @@ const key=(x,y)=>x+','+y;
 const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 export class Game {
  constructor(opts={}) {
+  this.characterAbilities=opts.characterAbilities===true;
   this.map=maps[opts.map??0]??maps[0];this.walls=new Set(this.map.walls.map(([x,y])=>key(x,y)));
   this.mode=opts.mode??'ai';this.difficulty=DIFFICULTIES[opts.difficulty??1]??DIFFICULTIES[1];this.duration=opts.duration??150;
   this.time=this.duration;this.elapsed=0;this.state='ready';this.winner=null;this.gates=new Map();this.cores=[];this.items=[];this.events=[];this.floating=[];
@@ -35,7 +36,7 @@ export class Game {
   this.players=[this.makePlayer(0,opts.skin??0),this.makePlayer(1,opts.enemySkin??3)];
   this.spawnClock=1.1;this.spawnIndex=[0,0];this.itemClock=8;this.aiClock=0;this.nextId=0;this.rng=opts.rng??Math.random;
  }
- makePlayer(team,skin){return {team,skin,x:team===0?2:12,y:4,px:team===0?2:12,py:4,dir:team===0?1:3,energy:5,regen:0,cooldown:0,dash:0,pulse:0,shield:0,move:0,target:null};}
+ makePlayer(team,skin){const ability=getCharacterAbility(skin,this.characterAbilities);return {team,skin,ability,x:team===0?2:12,y:4,px:team===0?2:12,py:4,dir:team===0?1:3,energy:ability.maxEnergy,regen:0,cooldown:0,dash:0,pulse:0,shield:0,move:0,target:null};}
  isBase(x,y){return baseTeam(x,y)!==-1}
  open(x,y,player=false){return x>=0&&y>=0&&x<W&&y<H&&!this.walls.has(key(x,y))&&(!player||!this.isBase(x,y))}
  // Shared four-neighbour pathfinding. All walkable map tiles may be traversed.
@@ -73,8 +74,8 @@ export class Game {
  move(team,d,dash=false){
   if(this.state!=='running')return false;const p=this.players[team];if(!p||d<0||d>3||!Number.isInteger(d))return false;
   p.dir=d;if(p.move>0)return false;const [dx,dy]=DIRS[d];let x=p.x+dx,y=p.y+dy;if(!this.open(x,y,true))return false;
-  if(dash&&p.dash<=0){for(let i=0;i<2;i++){if(!this.open(x+dx,y+dy,true))break;x+=dx;y+=dy;}p.dash=3;this.emit('dash',x,y,team,'대시');}
-  p.px=p.x;p.py=p.y;p.x=x;p.y=y;p.move=0.115;this.collect(p);return true;
+  if(dash&&p.dash<=0){for(let i=0;i<p.ability.dashDistance-1;i++){if(!this.open(x+dx,y+dy,true))break;x+=dx;y+=dy;}p.dash=p.ability.dashCooldown;this.emit('dash',x,y,team,'대시');}
+  p.px=p.x;p.py=p.y;p.x=x;p.y=y;p.move=p.ability.moveTime;this.collect(p);return true;
  }
  aim(team,d){if(d>=0&&d<4&&Number.isInteger(d))this.players[team].dir=d}
  setTarget(team,x,y){const p=this.players[team];if(this.state==='running'&&this.open(x,y,true))p.target={x,y}}
@@ -82,7 +83,7 @@ export class Game {
   if(this.state!=='running')return false;const p=this.players[team];if(!this.open(x,y,true)||!Number.isInteger(d)||d<0||d>3||p.cooldown>0||p.energy<1||Math.abs(p.x-x)+Math.abs(p.y-y)>2)return false;
   const [dx,dy]=DIRS[d]; if(!this.open(x+dx,y+dy))return false;
   const k=key(x,y),old=this.gates.get(k);if(old?.team===team&&old.dir===d&&old.life>2)return false;
-  p.energy-=1;p.cooldown=0.18;this.gates.set(k,{x,y,dir:d,team,life:14});this.stats[team].gates++;this.emit('gate',x,y,team,'유도 발판 '+DIR_NAMES[d]);return true;
+  p.energy-=1;p.cooldown=0.18;this.gates.set(k,{x,y,dir:d,team,life:p.ability.gateLife});this.stats[team].gates++;this.emit('gate',x,y,team,'유도 발판 '+DIR_NAMES[d]);return true;
  }
  // Space / Enter: install in facing direction, or rotate an existing friendly plate.
  guide(team){
@@ -99,8 +100,8 @@ export class Game {
  canGuide(team){const p=this.players[team];return this.state==='running'&&(p.energy>0||this.gates.get(key(p.x,p.y))?.team===team)}
  pulse(team){
   if(this.state!=='running')return false;const p=this.players[team];if(p.pulse>0)return false;
-  const near=this.cores.filter(c=>c.team!==team&&dist(c,p)<=3).sort((a,b)=>dist(a,p)-dist(b,p));if(!near.length){this.emit('notice',p.x,p.y,team,'범위 내 상대 코어 없음');return false;}
-  p.pulse=9;for(const c of near){this.capture(c,team);c.waypoint=null;c.manual=0;let route=this.pathToBase(c.x,c.y,1-team);if(route?.length)c.dir=route[0];}
+  const near=this.cores.filter(c=>c.team!==team&&dist(c,p)<=p.ability.pulseRange).sort((a,b)=>dist(a,p)-dist(b,p));if(!near.length){this.emit('notice',p.x,p.y,team,'범위 내 상대 코어 없음');return false;}
+  p.pulse=p.ability.pulseCooldown;for(const c of near){this.capture(c,team);c.waypoint=null;c.manual=0;let route=this.pathToBase(c.x,c.y,1-team);if(route?.length)c.dir=route[0];}
   this.emit('pulse',p.x,p.y,team,'코어 펄스!');return true;
  }
  capture(c,team){
@@ -127,7 +128,7 @@ export class Game {
   this.cores.push({id:++this.nextId,x,y,px:x,py:y,dir,team,life:CORE_LIFETIME,conversions:0,level:0,manual:0,waypoint,progress:0,wait:0.38});
  }
  collect(p){const i=this.items.findIndex(i=>i.x===p.x&&i.y===p.y);if(i<0)return;const item=this.items.splice(i,1)[0];this.stats[p.team].items++;
-  if(item.type==='battery')p.energy=5;else if(item.type==='repair')this.hp[p.team]=Math.min(CASTLE_MAX_HP,this.hp[p.team]+12);else this.shields[p.team]=Math.min(2,this.shields[p.team]+1);
+  if(item.type==='battery')p.energy=p.ability.maxEnergy;else if(item.type==='repair')this.hp[p.team]=Math.min(CASTLE_MAX_HP,this.hp[p.team]+12);else this.shields[p.team]=Math.min(2,this.shields[p.team]+1);
   this.emit('item',p.x,p.y,p.team,{battery:'에너지 충전',repair:'기지 +12',shield:'실드 +1'}[item.type]);
  }
  spawnItem(){let x,y;for(let i=0;i<40;i++){x=3+Math.floor(this.rng()*9);y=1+Math.floor(this.rng()*7);if(this.open(x,y,true)&&!this.items.some(a=>a.x===x&&a.y===y)&&!this.players.some(p=>p.x===x&&p.y===y)){this.items.push({x,y,type:['battery','repair','shield'][Math.floor(this.rng()*3)],life:14});break;}}}
@@ -160,7 +161,7 @@ export class Game {
  step(dt){
   if(this.state!=='running')return;dt=Math.max(0,Math.min(dt,0.1));this.elapsed+=dt;this.time=Math.max(0,this.duration-this.elapsed);
   for(const p of this.players){p.move=Math.max(0,p.move-dt);p.cooldown=Math.max(0,p.cooldown-dt);p.dash=Math.max(0,p.dash-dt);p.pulse=Math.max(0,p.pulse-dt);p.regen+=dt;
-   if(p.regen>=2.3){p.regen-=2.3;p.energy=Math.min(5,p.energy+1);}
+   if(p.regen>=p.ability.regenInterval){p.regen-=p.ability.regenInterval;p.energy=Math.min(p.ability.maxEnergy,p.energy+1);}
    if(p.target&&p.move<=0){let r=this.path(p.x,p.y,p.target.x,p.target.y,true);if(r?.length)this.move(p.team,r[0]);else p.target=null;}
   }
   for(const [k,g] of this.gates){g.life-=dt;if(g.life<=0)this.gates.delete(k)}
@@ -171,4 +172,38 @@ export class Game {
   this.cores=this.cores.filter(c=>{c.life-=dt;c.wait-=dt;if(c.life<=0)return false;if(c.wait<=0){c.wait+=0.38;return this.advance(c)}return true;});
   if(this.hp.some(x=>x<=0)||this.time<=0){this.winner=this.hp[0]===this.hp[1]?-1:this.hp[0]>this.hp[1]?0:1;this.state='ended';this.emit('finish',7,4,this.winner,'전투 종료');}
  }
+}
+
+
+const BASE_CHARACTER_ABILITY = Object.freeze({
+    maxEnergy: 5,
+    regenInterval: 2.3,
+    moveTime: 0.115,
+    gateLife: 14,
+    pulseCooldown: 9,
+    dashCooldown: 3,
+    pulseRange: 3,
+    dashDistance: 3
+});
+
+const CHARACTER_PASSIVES = Object.freeze({
+    VOLT:   {regenInterval: 2.3 / 1.15},
+    AQUA:   {moveTime: 0.115 / 1.1},
+    MOSS:   {gateLife: 17},
+    NOVA:   {pulseCooldown: 7},
+    FLARE:  {dashCooldown: 2.5},
+    FROST:  {pulseRange: 4},
+    SHADOW: {dashDistance: 4},
+    SPARK:  {maxEnergy: 6}
+});
+
+export function getCharacterAbility(skin, enabled=true) {
+    const code = String(skins[skin]?.eng ?? '')
+        .trim().toUpperCase();
+
+    return Object.freeze({
+        ...BASE_CHARACTER_ABILITY,
+        ...(enabled ? CHARACTER_PASSIVES[code] ?? {} : {}),
+        code
+    });
 }
