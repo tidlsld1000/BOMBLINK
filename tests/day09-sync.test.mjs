@@ -8,6 +8,7 @@ function fixture(){
  const service=new ArenaService({code:()=>'ABC123',now:()=>0,rng:()=>.42});
  const al=[],bl=[],a=service.connect(m=>al.push(m)),b=service.connect(m=>bl.push(m));
  service.receive(a,{type:'create',map:0,skin:0});service.receive(b,{type:'join',code:'ABC123',skin:7});
+ service.receive(a,{type:'ready',ready:true});service.receive(b,{type:'ready',ready:true});service.receive(a,{type:'start'});
  return {service,a,b,al,bl,r:a.room,g:a.room.game};
 }
 test('Online mouse commands are validated and remain server authoritative',()=>{
@@ -80,7 +81,7 @@ test('Client input messages carry no team, sequence is monotonic and hold moveme
 test('Original UI contains online room controls, retains offline modes and excludes local simulation online',()=>{
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
  const ui=readFileSync(new URL('../dist/game.mjs',import.meta.url),'utf8');
- assert.ok(html.includes('V0.2.0 · DAY 09'));
+ assert.ok(html.includes('V0.2.1 · DAY 10'));
  for(const id of ['onlinePanel','onlineCreate','onlineJoin','onlineCode','onlineLeave','onlineStatus','onlineTeam'])assert.equal(html.split('id="'+id+'"').length-1,1);
  for(const mode of ['ai','local','practice','online'])assert.ok(html.includes('data-mode="'+mode+'"'));
  assert.ok(ui.includes('if(!isOnline())game.step(dt)'));

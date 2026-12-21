@@ -20,20 +20,21 @@ export class ArenaService {
  }
  send(c,msg){if(this.clients.has(c)){try{c.send(msg);}catch{/* transport closes failed connections */}}}
  reject(c,code){this.send(c,{type:'error',code});return false;}
- roomInfo(r){return {type:'room',code:r.code,state:r.game?r.game.state:'waiting',map:r.map,players:r.members.filter(Boolean).length};}
+ roomInfo(r){return {type:'room',code:r.code,state:r.game?r.game.state:'waiting',map:r.map,players:r.members.filter(Boolean).length,listed:r.listed,host:0,roster:r.members.map((c,team)=>c?{team,skin:r.skins[team],ready:r.ready[team]}:null)};}
+ listRooms(){return [...this.rooms.values()].filter(r=>r.listed&&!r.game&&r.members[0]&&!r.members[1]).map(r=>({code:r.code,map:r.map,players:1,capacity:2}));}
  broadcast(r,msg){for(const c of r.members)if(c)this.send(c,msg);}
  newCode(){for(let n=0;n<100;n++){const code=this.code();if(codePattern.test(code)&&!this.rooms.has(code))return code;}return null;}
  assign(c,r,team,skin){
-  r.members[team]=c;r.skins[team]=skin;c.room=r;c.team=team;c.lastSeq=0;
+  r.members[team]=c;r.skins[team]=skin;r.ready=[false,false];c.room=r;c.team=team;c.lastSeq=0;
   this.send(c,{type:'joined',code:r.code,team,map:r.map});
   this.broadcast(r,this.roomInfo(r));
  }
  create(c,m){
-  if(!exact(m,['type','map','skin'])||!validIndex(m.map,maps)||!validIndex(m.skin,skins))return this.reject(c,'BAD_SETTINGS');
+  if(!(exact(m,['type','map','skin'])||exact(m,['type','map','skin','listed'])&&typeof m.listed==='boolean')||!validIndex(m.map,maps)||!validIndex(m.skin,skins))return this.reject(c,'BAD_SETTINGS');
   if(c.room)return this.reject(c,'ALREADY_IN_ROOM');
   if(this.rooms.size>=this.maxRooms)return this.reject(c,'ROOM_LIMIT');
   const code=this.newCode();if(!code)return this.reject(c,'ROOM_LIMIT');
-  const r={code,map:m.map,members:[null,null],skins:[0,0],game:null,createdAt:this.now(),endedAt:null,endReason:null,tick:0,eventSeq:0,eventLog:[]};
+  const r={code,map:m.map,members:[null,null],skins:[0,0],ready:[false,false],listed:m.listed===true,game:null,createdAt:this.now(),endedAt:null,endReason:null,tick:0,eventSeq:0,eventLog:[]};
   this.rooms.set(code,r);this.assign(c,r,0,m.skin);return true;
  }
  join(c,m){
@@ -42,7 +43,20 @@ export class ArenaService {
   const r=this.rooms.get(m.code);
   if(!r)return this.reject(c,'ROOM_NOT_FOUND');
   if(r.game||r.members[1])return this.reject(c,'ROOM_UNAVAILABLE');
-  this.assign(c,r,1,m.skin);
+  this.assign(c,r,1,m.skin);return true;
+ }
+ setReady(c,m){
+  if(!exact(m,['type','ready'])||typeof m.ready!=='boolean')return this.reject(c,'BAD_SETTINGS');
+  const r=c.room;
+  if(!r||r.game||r.members[c.team]!==c)return this.reject(c,'NOT_WAITING');
+  r.ready[c.team]=m.ready;this.broadcast(r,this.roomInfo(r));return true;
+ }
+ startMatch(c,m){
+  if(!exact(m,['type']))return this.reject(c,'BAD_SETTINGS');
+  const r=c.room;
+  if(!r||r.game||r.members[c.team]!==c)return this.reject(c,'NOT_WAITING');
+  if(c.team!==0)return this.reject(c,'HOST_ONLY');
+  if(!r.members.every(Boolean)||!r.ready.every(Boolean))return this.reject(c,'NOT_READY');
   r.game=new Game({mode:'local',map:r.map,skin:r.skins[0],enemySkin:r.skins[1],characterAbilities:true,rng:this.rng,duration:150});
   r.game.start();this.broadcast(r,this.roomInfo(r));this.publish(r);return true;
  }
@@ -76,6 +90,8 @@ export class ArenaService {
   switch(m.type){
    case 'create':return this.create(c,m);
    case 'join':return this.join(c,m);
+   case 'ready':return this.setReady(c,m);
+   case 'start':return this.startMatch(c,m);
    case 'input':return this.input(c,m);
    case 'leave':if(exact(m,['type'])){this.leave(c);return true;}return this.reject(c,'BAD_MESSAGE');
    default:return this.reject(c,'BAD_MESSAGE');
@@ -84,16 +100,22 @@ export class ArenaService {
  leave(c){
   const r=c.room;if(!r){this.send(c,{type:'left'});return;}
   const team=c.team;r.members[team]=null;c.room=null;c.team=null;c.lastSeq=0;
-  if(!r.game||!r.members.some(Boolean)){this.dropRoom(r);this.send(c,{type:'left'});return;}
+  if(!r.game){
+   r.ready=[false,false];
+   if(team===0)this.dropRoom(r,'host_left');
+   else this.broadcast(r,this.roomInfo(r));
+   this.send(c,{type:'left'});return;
+  }
+  if(!r.members.some(Boolean)){this.dropRoom(r);this.send(c,{type:'left'});return;}
   if(r.game.state==='running'){
    r.game.state='ended';r.game.winner=1-team;r.endReason='disconnect';r.endedAt=this.now();
   }
   this.broadcast(r,this.roomInfo(r));this.publish(r);this.send(c,{type:'left'});
  }
  disconnect(c){if(!this.clients.has(c))return;this.clients.delete(c);this.leave(c);}
- dropRoom(r){
+ dropRoom(r,reason='expired'){
   this.rooms.delete(r.code);
-  for(const c of r.members)if(c){c.room=null;c.team=null;c.lastSeq=0;this.send(c,{type:'left'});}
+  for(const c of r.members)if(c){c.room=null;c.team=null;c.lastSeq=0;this.send(c,{type:'left',reason});}
   r.members=[null,null];
  }
  publish(r){

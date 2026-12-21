@@ -18,7 +18,16 @@ function updateLobby(){
  if(!isOnline())return;
  text('onlineStatus',online.room?'방 '+online.room+' · '+online.message:online.message);
  text('onlineTeam',online.team===null?'미참가':online.team===0?'내 팀: 청록':'내 팀: 산호');
- $('onlineCreate').disabled=!!online.room||!!online.pending;
+ const busy=!!online.room||!!online.pending,waiting=online.state==='waiting';
+ $('lobbyBrowse').classList.toggle('hidden',!!online.room);
+ $('lobbyMembers').classList.toggle('hidden',!waiting);
+ $('onlineCreate').disabled=busy;$('onlineListed').disabled=busy;$('onlineRefresh').disabled=busy;
+ $('onlineReady').disabled=!waiting;
+ $('onlineStart').classList.toggle('hidden',online.team!==0);
+ $('onlineStart').disabled=!waiting||online.team!==0||!online.roster.every(p=>p?.ready===true);
+ text('onlineReady',online.roster[online.team]?.ready?'준비 취소':'준비 완료');
+ for(let i=0;i<2;i++){const p=online.roster[i];text('onlineMember'+i,p?(skins[p.skin]?.eng??'캐릭터')+' · '+(p.ready?'준비 완료':'대기 중'):'빈 자리');}
+
  $('onlineJoin').disabled=!!online.room||!!online.pending;
  $('onlineCode').readOnly=!!online.room||!!online.pending;
  $('onlineLeave').disabled=!online.room&&!online.pending;
@@ -35,7 +44,12 @@ function onlineChanged(session){
   hud();
  }else{
   if(game instanceof OnlineView){game=new Game(options);particles=[];pulseRings=[];keys.clear();holdDir=null;christmasMusic.stop();}
-  if(session.room&&options.map!==session.map){options.map=session.map;game=new Game(options);}
+  if(session.room){
+   options.map=session.map;
+   const blue=session.roster[0]?.skin??options.skin,red=session.roster[1]?.skin??options.enemySkin;
+   if(game.map!==maps[options.map]||game.players[0].skin!==blue||game.players[1].skin!==red)game=new Game({...options,skin:blue,enemySkin:red});
+  }else if(changed&&['idle','error'].includes(session.state)&&game.state==='ready'){game=new Game(options);}
+
   lock(!!session.room||!!session.pending);selection();overlay();hud();
  }
  updateLobby();
@@ -43,13 +57,34 @@ function onlineChanged(session){
 function requestOnline(create){
  if(!isOnline()||online.room||online.pending)return;
  initAudio();
- if(create)online.request({type:'create',map:options.map,skin:options.skin});
+ if(create)online.request({type:'create',map:options.map,skin:options.skin,listed:$('onlineListed').checked});
  else{const code=$('onlineCode').value.trim().toUpperCase();if(!/^[0-9A-F]{6}$/.test(code)){text('onlineStatus','6자리 방 코드를 입력하세요.');return;}online.request({type:'join',code,skin:options.skin});}
 }
 function leaveOnline(){if(game.state==='running'&&!confirm('온라인 대전에서 나가면 패배 처리됩니다. 나갈까요?'))return;reset(false);}
 $('onlineCreate').onclick=()=>requestOnline(true);
 $('onlineJoin').onclick=()=>requestOnline(false);
 $('onlineLeave').onclick=leaveOnline;
+$('onlineReady').onclick=()=>{initAudio();online.setReady(!online.roster[online.team]?.ready);};
+$('onlineStart').onclick=()=>{initAudio();online.startMatch();};
+let refreshing=false;
+async function refreshRooms(){
+ if(refreshing||!isOnline()||online.room||online.pending)return;
+ refreshing=true;$('onlineRefresh').disabled=true;text('onlineListStatus','방 목록 불러오는 중…');
+ try{
+  const response=await fetch('./rooms',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+  if(!response.ok)throw new Error('rooms');
+  const data=await response.json();if(!Array.isArray(data.rooms))throw new Error('rooms');
+  const list=$('onlineRoomList');list.replaceChildren();
+  const rooms=data.rooms.filter(r=>r&&typeof r.code==='string'&&/^[0-9A-F]{6}$/.test(r.code)&&Number.isInteger(r.map)&&maps[r.map]&&r.players===1&&r.capacity===2).slice(0,32);
+  text('onlineListStatus',rooms.length?'공개 방 '+rooms.length+'개':'참가 가능한 공개 방이 없습니다.');
+  for(const r of rooms){
+   const b=document.createElement('button');b.className='lobby-room';b.textContent=maps[r.map].name+' · '+r.code+' · 1/2';
+   b.onclick=()=>{if(!isOnline()||online.room||online.pending)return;$('onlineCode').value=r.code;requestOnline(false);};list.append(b);
+  }
+ }catch{text('onlineListStatus','방 목록을 가져올 수 없습니다. Node.js 서버를 확인하세요.');}
+ finally{refreshing=false;updateLobby();}
+}
+$('onlineRefresh').onclick=refreshRooms;
 const PASSIVE_LABELS={VOLT:'에너지 회복 속도 +15%',AQUA:'이동 속도 +10%',MOSS:'발판 유지 시간 +3초',NOVA:'펄스 대기 시간 -2초',FLARE:'대시 대기 시간 -0.5초',FROST:'펄스 범위 +1칸',SHADOW:'대시 거리 +1칸',SPARK:'최대 에너지 +1칸'};
 const passiveLabel=i=>PASSIVE_LABELS[skins[i].eng]??'';
 function round(c,x,y,w,h,r,fill,stroke,line=1){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=line;c.strokeStyle=stroke;c.stroke()}}
@@ -84,7 +119,7 @@ function initSettings(){
  $('enemySkin').onchange=e=>change('enemySkin',Number(e.target.value));
  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>change('mode',b.dataset.mode));$('difficulty').onchange=e=>change('difficulty',Number(e.target.value));
 }
-function change(k,v){if(settingsLocked)return;options[k]=v;reset(false)}
+function change(k,v){if(settingsLocked)return;options[k]=v;reset(false);if(k==='mode'&&v==='online')refreshRooms();}
 function selection(){
  document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('selected',b.dataset.mode===options.mode);b.setAttribute('aria-pressed',b.dataset.mode===options.mode)});
  document.querySelectorAll('[data-map]').forEach(b=>{b.classList.toggle('selected',Number(b.dataset.map)===options.map);b.setAttribute('aria-pressed',Number(b.dataset.map)===options.map)});
@@ -109,16 +144,18 @@ function overlay(){const state=game.state;
   $('overlay').classList.toggle('hidden',state==='running');$('pause').disabled=true;
   $('overSecondary').classList.toggle('hidden',!online.room&&!online.pending&&state!=='ended');
   $('play').disabled=!!online.pending||!!online.room&&state!=='ended';
+  $('play').classList.toggle('hidden',!!online.room&&state!=='ended');
   if(state==='running'){text('matchStatus','온라인 전투 중');return;}
   if(state==='ended'){
    text('overLabel','MATCH COMPLETE');text('overTitle',game.winner===-1?'무승부':game.winner===localTeam()?'승리!':'패배');
    text('overDesc',(game.endReason==='disconnect'?'상대가 연결을 종료했습니다. · ':'')+'기지 '+game.hp[0]+' : '+game.hp[1]);
    text('play','새 방 만들기');text('overSecondary','방 나가기');text('matchStatus','전투 종료');return;
   }
-  text('overLabel','ONLINE ARENA');text('overTitle',online.room?'상대 대기 중':online.pending?'서버 연결 중':'온라인 1:1 대전');
-  text('overDesc',online.room?'방 코드 '+online.room+'를 상대에게 알려주세요.':online.message);
-  text('play','방 만들기');text('overSecondary','방 나가기');text('matchStatus',online.room?'상대 대기':'대기 중');return;
+  text('overLabel','ONLINE ARENA');text('overTitle',online.room?(online.players===2?'대전 준비 중':'상대 대기 중'):online.pending?'서버 연결 중':'온라인 1:1 대전');
+  text('overDesc',online.room?'방 '+online.room+' · '+online.message:online.message);
+  text('play','방 만들기');text('overSecondary','방 나가기');text('matchStatus',online.room?(online.players===2?'준비 중':'상대 대기'):'대기 중');return;
  }
+$('play').classList.remove('hidden');
 $('overlay').classList.toggle('hidden',state==='running');$('overSecondary').classList.toggle('hidden',state==='ready'||state==='running');$('pause').disabled=state!=='running'&&state!=='paused';$('pause').textContent=state==='paused'?'▶':'Ⅱ';$('play').disabled=false;
  if(state==='ready'){text('overLabel','ARENA READY');text('overTitle','전투 준비 완료');text('overDesc','같은 곰돌이를 50회 전환하면 중형, 100회 전환하면 대형으로 변화합니다.');text('play','▶  전투 시작');text('matchStatus','대기 중');}
  else if(state==='paused'){text('overLabel','PAUSED');text('overTitle','일시 정지');text('overDesc','전투를 다시 이어가세요.');text('play','▶  계속하기');text('matchStatus','일시 정지');text('overSecondary','전투 나가기')}
@@ -139,7 +176,7 @@ const P1={w:0,d:1,s:2,a:3},AR={arrowup:0,arrowright:1,arrowdown:2,arrowleft:3};
 function direct(team,d){if(isOnline()){online.command('move',{dir:d});return;}const p=game.players[team];p.target=null;game.move(team,d,false)}
 function action(which,team=0){if(game.state!=='running')return;initAudio();if(isOnline()){online.command(which==='place'?'guide':which);return;}let p=game.players[team];if(which==='place'){if(!game.guide(team)){notifyLocal(team,'유도 발판을 설치하거나 회전할 수 없습니다.');tone(110,.09,'triangle')}}else if(which==='pulse'){if(p.pulse>0)notifyLocal(team,'펄스 재충전 중');else game.pulse(team)}else if(which==='dash'){if(p.dash>0)notifyLocal(team,'대시 재충전 중');else{p.target=null;p.move=0;if(!game.move(team,p.dir,true))notifyLocal(team,'이동할 수 없는 방향입니다.')}}hud();}
 function notifyLocal(team,t){const p=game.players[team];game.emit('notice',p.x,p.y,team,t)}
-window.addEventListener('keydown',e=>{if(e.target.matches('select,input,textarea')||$('guide').open)return;let k=e.key.toLowerCase();if(k in P1||k in AR||[' ','shift','q','enter','m','n','p'].includes(k)){if(k==='enter'&&game.state!=='running')return;e.preventDefault();if(!e.repeat){if(k==='p'){togglePause();return}if(k===' '){action('place');return}if(k==='shift'){action('dash');return}if(k==='q'){action('pulse');return}if(options.mode==='local'&&k==='enter'){action('place',1);return}if(options.mode==='local'&&k==='m'){action('dash',1);return}if(options.mode==='local'&&k==='n'){action('pulse',1);return}}keys.add(k);if(k in P1)direct(0,P1[k]);if(k in AR)direct(options.mode==='local'?1:0,AR[k]);}});
+window.addEventListener('keydown',e=>{if(e.target.matches('select,input,textarea')||$('guide').open||game.state!=='running'&&e.target.matches('button'))return;let k=e.key.toLowerCase();if(k in P1||k in AR||[' ','shift','q','enter','m','n','p'].includes(k)){if(k==='enter'&&game.state!=='running')return;e.preventDefault();if(!e.repeat){if(k==='p'){togglePause();return}if(k===' '){action('place');return}if(k==='shift'){action('dash');return}if(k==='q'){action('pulse');return}if(options.mode==='local'&&k==='enter'){action('place',1);return}if(options.mode==='local'&&k==='m'){action('dash',1);return}if(options.mode==='local'&&k==='n'){action('pulse',1);return}}keys.add(k);if(k in P1)direct(0,P1[k]);if(k in AR)direct(options.mode==='local'?1:0,AR[k]);}});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();holdDir=null});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)christmasMusic.stop()});
 for(const a of ['place','dash','pulse'])$(a).onclick=()=>action(a);

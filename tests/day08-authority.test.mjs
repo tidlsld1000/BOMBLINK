@@ -12,6 +12,7 @@ function make(opts={}){
 function match(t,map=0){
  const {service,a,b}=t;assert.ok(service.receive(a.c,{type:'create',map,skin:0}));
  const code=a.c.room.code;assert.ok(service.receive(b.c,{type:'join',code,skin:7}));
+ assert.ok(service.receive(a.c,{type:'ready',ready:true}));assert.ok(service.receive(b.c,{type:'ready',ready:true}));assert.ok(service.receive(a.c,{type:'start'}));
  return a.c.room;
 }
 test('Server assigns two identities and starts a server-owned local game',()=>{
@@ -88,9 +89,9 @@ test('Waiting room expiry and limits prevent unlimited rooms or clients',()=>{
  assert.equal(t.a.c.room,null);
 });
 test('Rate limit silently drops excess input and resets after one second',()=>{
- const t=make();match(t);
+ const t=make();match(t);t.advance(1000);
  for(let i=1;i<=35;i++)t.service.receive(t.a.c,{type:'input',seq:i,command:'aim',dir:1});
- assert.equal(t.a.c.lastSeq,29);
+ assert.equal(t.a.c.lastSeq,30);
  t.advance(1000);
  assert.equal(t.service.receive(t.a.c,{type:'input',seq:36,command:'aim',dir:2}),true);
  assert.equal(t.a.c.lastSeq,36);

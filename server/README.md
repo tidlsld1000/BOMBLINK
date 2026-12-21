@@ -1,4 +1,4 @@
-# BOMBLINK V0.2.0 — online server prototype
+# BOMBLINK V0.2.1 — online server prototype
 
 This development checkpoint integrates the same-origin HTTP/WebSocket server into the original Christmas game. Offline AI, local 2P and practice are preserved; the separate online lab is retained for diagnostics.
 
@@ -12,17 +12,17 @@ node --test
 node server/index.mjs
 ```
 
-Open http://127.0.0.1:8080/ in two browser windows and choose Online 1:1. In one window select the map and character and create a room. Enter the six-character room code in the second window and join; the server starts the match when both players join. Each player uses WASD/arrow keys, Space, Shift, Q, direction buttons, left-click movement and right-click gate placement. Online pause is disabled. The server uses the same engine, max HP, core damage and ability rules as the offline game.
+Open http://127.0.0.1:8080/ in two browser windows and choose Online 1:1. In one window select the map and character and create a room. Enter the six-character room code in the second window and join; both players click Ready, then the host clicks Start. Rooms are private by default; the host can choose to list a room before creating it. Refresh the open-room list or join by code. Each player uses WASD/arrow keys, Space, Shift, Q, direction buttons, left-click movement and right-click gate placement. Online pause is disabled. The server uses the same engine, max HP, core damage and ability rules as the offline game.
 
 The diagnostic page remains at http://127.0.0.1:8080/online-lab.html.
 
 ## Protocol
 
 - HTTP GET /health reports server status.
-- WebSocket /ws accepts JSON create, join, input and leave commands.
+- HTTP GET /rooms returns only listed rooms with one free slot. WebSocket /ws accepts JSON create, join, ready, start, input and leave commands. Only the host can start and only when both members are ready.
 - The server owns room membership, player identity, movement, gates, abilities, cores, HP, timer and match result.
 - Per-client command sequence numbers and shape/parameter validation reject invalid or replayed commands. The server simulates at 20 ticks/sec and broadcasts snapshots at 10 ticks/sec.
-- A room waits for at most five minutes; completed rooms expire after one minute. Disconnect during a match ends it with the remaining player as the winner.
+- A room waits for at most five minutes; a waiting guest leaving resets readiness and permits another guest, while a waiting host leaving closes the room; completed rooms expire after one minute. Disconnect during a match ends it with the remaining player as the winner.
 - The prototype uses bounded rooms and connections, a 1 KiB maximum WebSocket message size, rate limiting, heartbeat and same-origin browser handshake checks. These are basic local prototype protections, not a production security certification.
 
 ## Limitations

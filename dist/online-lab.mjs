@@ -3,7 +3,7 @@ import {drawBearCore} from './bear.mjs';
 import {drawWinterGround,drawWinterWalls} from './winter.mjs';
 
 const $=id=>document.getElementById(id),c=$('arena').getContext('2d');
-let socket,room=null,team=null,seq=0,last=null,painted=-1;
+let socket,room=null,team=null,seq=0,last=null,painted=-1,roster=[null,null];
 const keys=new Set(),ground=document.createElement('canvas');ground.width=900;ground.height=540;
 const text=(id,s)=>{$(id).textContent=s;};
 const commands=[...document.querySelectorAll('[data-command]')];
@@ -13,11 +13,14 @@ function buttons(){
  const inRoom=room!==null,running=last?.state==='running';
  $('create').disabled=!connected()||inRoom;$('join').disabled=!connected()||inRoom;
  $('leave').disabled=!connected()||!inRoom;$('map').disabled=inRoom;$('skin').disabled=inRoom;
+ $('ready').disabled=!connected()||!inRoom||!!last;
+ $('start').disabled=!connected()||!inRoom||!!last||team!==0||!roster.every(p=>p?.ready===true);
+ text('ready',roster[team]?.ready?'준비 취소':'준비 완료');
  commands.forEach(b=>b.disabled=!connected()||!running);
 }
 function send(msg){if(connected())socket.send(JSON.stringify(msg));}
 function action(command,dir){if(!connected()||last?.state!=='running')return;const msg={type:'input',seq:++seq,command};if(command==='move'||command==='aim')msg.dir=dir;send(msg);}
-function clear(){room=null;team=null;seq=0;last=null;keys.clear();text('room','대기 중');text('team','팀 미정');text('hp0','1,500');text('hp1','1,500');text('time','02:30');text('energy','에너지 -');text('cooldowns','전투 대기 중');draw();buttons();}
+function clear(){room=null;team=null;seq=0;last=null;roster=[null,null];keys.clear();text('room','대기 중');text('team','팀 미정');text('hp0','1,500');text('hp1','1,500');text('time','02:30');text('energy','에너지 -');text('cooldowns','전투 대기 중');draw();buttons();}
 function connect(){
  socket=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws');
  socket.onopen=()=>{text('connection','연결 완료');buttons();};
@@ -27,7 +30,7 @@ function connect(){
   if(m.type==='joined'){
    room=m.code;team=m.team;seq=0;last=null;$('map').value=m.map;text('room','방 '+room);text('team',team===0?'내 팀: 청록':'내 팀: 산호');$('code').value=room;draw();buttons();
   }else if(m.type==='room'){
-   text('notice',m.state==='waiting'?'방 코드 '+m.code+'를 다른 플레이어에게 알려주세요.':'플레이어 '+m.players+'/2');buttons();
+   roster=m.roster??[null,null];text('notice',m.state==='waiting'?'방 '+m.code+' · '+m.players+'/2 · 준비 '+roster.filter(p=>p?.ready).length+'/2':'플레이어 '+m.players+'/2');buttons();
   }else if(m.type==='snapshot'&&m.code===room){const started=last?.state!=='running'&&m.state==='running';last=m;render(m);buttons();if(started)$('arena').focus();}
   else if(m.type==='left'){clear();text('notice','방에서 나왔습니다.');}
   else if(m.type==='error'){const labels={BAD_SETTINGS:'설정을 확인하세요.',ROOM_NOT_FOUND:'방이 존재하지 않습니다.',ROOM_UNAVAILABLE:'이미 경기 중이거나 종료된 방입니다.',ROOM_LIMIT:'서버에 빈 슬롯이 없습니다.',ALREADY_IN_ROOM:'먼저 현재 방에서 나가세요.'};text('notice',labels[m.code]??'요청이 거부되었습니다: '+m.code);}
@@ -36,6 +39,8 @@ function connect(){
 $('create').onclick=()=>send({type:'create',map:Number($('map').value),skin:Number($('skin').value)});
 $('join').onclick=()=>send({type:'join',code:$('code').value.trim().toUpperCase(),skin:Number($('skin').value)});
 $('leave').onclick=()=>send({type:'leave'});
+$('ready').onclick=()=>send({type:'ready',ready:!roster[team]?.ready});
+$('start').onclick=()=>send({type:'start'});
 commands.forEach(b=>b.onclick=()=>{action(b.dataset.command,Number(b.dataset.dir));$('arena').focus();});
 const directions={w:0,arrowup:0,d:1,arrowright:1,s:2,arrowdown:2,a:3,arrowleft:3};
 window.addEventListener('keydown',e=>{

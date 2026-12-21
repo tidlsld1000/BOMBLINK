@@ -29,13 +29,13 @@ export class OnlineView {
  renderLag(now){return this.state==='running'?Math.max(0,Math.min(.1,(now-this.receivedAt)/1000)):0;}
 }
 const errors={
- BAD_SETTINGS:'전장, 캐릭터 또는 방 코드를 확인하세요.',ROOM_NOT_FOUND:'존재하지 않는 방입니다.',ROOM_UNAVAILABLE:'경기가 이미 시작되었거나 종료되었습니다.',ROOM_LIMIT:'빈 방이 없습니다.',ALREADY_IN_ROOM:'이미 방에 참가했습니다.',BAD_INPUT:'허용되지 않는 입력입니다.'
+ BAD_SETTINGS:'전장, 캐릭터 또는 방 코드를 확인하세요.',ROOM_NOT_FOUND:'존재하지 않는 방입니다.',ROOM_UNAVAILABLE:'경기가 이미 시작되었거나 종료되었습니다.',ROOM_LIMIT:'빈 방이 없습니다.',ALREADY_IN_ROOM:'이미 방에 참가했습니다.',HOST_ONLY:'방장만 경기를 시작할 수 있습니다.',NOT_READY:'두 참가자가 모두 준비해야 합니다.',NOT_WAITING:'대기 중인 방에서만 가능합니다.',BAD_INPUT:'허용되지 않는 입력입니다.'
 };
 export class OnlineSession {
  constructor({url,WebSocketImpl=globalThis.WebSocket,now=()=>performance.now(),onChange=()=>{}}={}){
   this.url=url;this.WebSocketImpl=WebSocketImpl;this.now=now;this.onChange=onChange;this.socket=null;this.timer=null;this.resetState();
  }
- resetState(){this.room=null;this.team=null;this.map=null;this.players=0;this.view=null;this.seq=0;this.lastMove=-Infinity;this.pending=null;this.state='idle';this.message='온라인 방을 만들거나 참가하세요.';}
+ resetState(){this.room=null;this.team=null;this.map=null;this.players=0;this.roster=[null,null];this.listed=false;this.view=null;this.seq=0;this.lastMove=-Infinity;this.pending=null;this.state='idle';this.message='온라인 방을 만들거나 참가하세요.';}
  notify(){this.onChange(this);}
  clearTimer(){if(this.timer!==null){clearTimeout(this.timer);this.timer=null;}}
  close(notify=false){
@@ -62,13 +62,25 @@ export class OnlineSession {
   if(m.type==='joined'&&this.pending&&validCode(m.code)&&[0,1].includes(m.team)&&validMap(m.map)){
    this.clearTimer();this.pending=null;this.room=m.code;this.team=m.team;this.map=m.map;this.seq=0;this.lastMove=-Infinity;
    this.view=new OnlineView(m.code);this.state='waiting';this.message='상대 플레이어를 기다리는 중입니다.';this.notify();
-  }else if(m.type==='room'&&this.room&&m.code===this.room){this.players=m.players;this.notify();}
+  }else if(m.type==='room'&&this.room&&m.code===this.room){
+   this.players=m.players;this.roster=pair(m.roster)?m.roster:[null,null];this.listed=m.listed===true;
+   if(m.state==='waiting'){
+    this.message=this.players<2?'상대 플레이어를 기다리는 중입니다.':this.roster.every(p=>p?.ready)?(this.team===0?'모두 준비 완료 · 경기 시작 가능':'모두 준비 완료 · 방장 시작 대기'):'두 플레이어 모두 준비 버튼을 누르세요.';
+   }
+   this.notify();
+  }
   else if(m.type==='snapshot'&&this.view?.accept(m,this.now())){
    this.state=this.view.state;this.message=this.state==='running'?'서버와 동기화 중':this.view.endReason==='disconnect'?'상대 연결 종료':'경기 종료';this.notify();
   }else if(m.type==='error'&&this.pending){
    this.clearTimer();this.pending=null;this.state='error';this.message=errors[m.code]??'서버 요청이 거부되었습니다.';this.notify();
-  }else if(m.type==='left'){this.close(true);}
+  }else if(m.type==='error'&&this.room){
+   if(['HOST_ONLY','NOT_READY','NOT_WAITING','BAD_SETTINGS'].includes(m.code)){this.message=errors[m.code]??'요청이 거부되었습니다.';this.notify();}
+  }else if(m.type==='left'){
+   this.close();this.message=m.reason==='host_left'?'방장이 나가 방이 닫혔습니다.':m.reason==='expired'?'방 이용 시간이 만료되었습니다.':'방에서 나왔습니다.';this.notify();
+  }
  }
+ setReady(ready){return this.state==='waiting'&&typeof ready==='boolean'&&this.sendRaw({type:'ready',ready});}
+ startMatch(){return this.state==='waiting'&&this.team===0&&this.roster.every(p=>p?.ready===true)&&this.sendRaw({type:'start'});}
  command(command,fields={}){
   if(this.state!=='running'||!this.room||this.socket?.readyState!==1)return false;
   const now=this.now();if(command==='move'){if(now-this.lastMove<110)return false;this.lastMove=now;}

@@ -30,6 +30,8 @@ test('Real WebSocket clients receive shared authority state from a local server'
   const created=await a.wait(m=>m.type==='joined');
   b.send({type:'join',code:created.code,skin:1});
   assert.equal((await b.wait(m=>m.type==='joined')).team,1);
+  a.send({type:'ready',ready:true});b.send({type:'ready',ready:true});
+  await a.wait(m=>m.type==='room'&&m.roster?.every(p=>p?.ready));a.send({type:'start'});
   const first=await a.wait(m=>m.type==='snapshot');
   assert.equal(first.map,4);assert.equal(first.state,'running');
   a.send({type:'input',seq:1,command:'move',dir:1});

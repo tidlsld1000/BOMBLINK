@@ -25,6 +25,7 @@ export async function startServer({host='127.0.0.1',port=8080,service=new ArenaS
   if(req.method!=='GET'){reply(res,405,'Method not allowed');return;}
   let path;try{path=new URL(req.url,'http://localhost').pathname;}catch{reply(res,400,'Bad request');return;}
   if(path==='/health'){reply(res,200,JSON.stringify({status:'ok',protocol:1,rooms:service.rooms.size}), 'application/json');return;}
+  if(path==='/rooms'){reply(res,200,JSON.stringify({rooms:service.listRooms()}),'application/json; charset=utf-8');return;}
   const asset=assets.get(path);if(!asset){reply(res,404,'Not found');return;}
   try{const content=await readFile(join(DIST,asset));reply(res,200,content,MIME[asset.split('.').at(-1)]);}catch{reply(res,404,'Not found');}
  });
@@ -72,7 +73,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const port=Number(process.env.PORT||8080);
  if(!Number.isInteger(port)||port<1||port>65535)throw new Error('PORT must be 1..65535');
  const instance=await startServer({host,port});
- console.log('BOMBLINK online prototype: http://'+host+':'+instance.address.port+'/online-lab.html');
+ console.log('BOMBLINK online prototype: http://'+host+':'+instance.address.port+'/');
  console.log('Local/LAN test only. Public TLS, accounts and abuse protection are not implemented.');
  for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>instance.close().then(()=>process.exit(0)));
 }
