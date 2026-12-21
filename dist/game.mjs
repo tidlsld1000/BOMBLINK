@@ -2,6 +2,7 @@ import {drawWinterGround,drawWinterWalls,drawCastleSnow,drawSnowfall,drawFestive
 import {Game,W,H,DIRS,teamColors,skins,maps,BASE_AREAS,DIR_NAMES,UPGRADE_THRESHOLD,SUPER_UPGRADE_THRESHOLD,CASTLE_MAX_HP,coreTraffic} from './engine.mjs';
 import {bearStyle,drawBearCore} from './bear.mjs';
 import {OnlineSession,OnlineView} from './online-session.mjs';
+import {initAccounts} from './accounts.mjs';
 const $=id=>document.getElementById(id), ctx=$('arena').getContext('2d'), T=60;
 let options={map:0,mode:'ai',difficulty:1,skin:0,enemySkin:3,characterAbilities:true},game=new Game(options);
 let muted=false, audio=null, recorded=false, particles=[], pulseRings=[], keys=new Set(), holdDir=null, last=performance.now(), lastHud=0, previewTime=0, settingsLocked=false;
@@ -11,14 +12,18 @@ const isOnline=()=>options.mode==='online';
 const localTeam=()=>isOnline()?(online.team??0):0;
 const online=new OnlineSession({url:(location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws',onChange:onlineChanged});
 let displayedOnlineState='idle';
+const accountUi=initAccounts({canChange:()=>!online.room&&!online.pending,onSession:()=>online.close(true),onUpdate:()=>updateLobby()});
 function updateLobby(){
  $('onlinePanel').classList.toggle('hidden',!isOnline());
  document.querySelector('.configuration').classList.toggle('online-locked',isOnline()&&(!!online.room||!!online.pending));
  $('pauseHelp').classList.toggle('hidden',isOnline());
+ $('accountOpen').disabled=!!online.room||!!online.pending;
  if(!isOnline())return;
+ const u=accountUi.user;
+ text('onlineAccountStatus',online.room?(online.view?.state==='ended'?(online.view.recordStatus==='recorded'?'전적 저장 완료':online.view.recordStatus==='failed'?'전적 저장 오류':'전적 미반영'):online.ranked?'계정 대전 · 전적 반영':'게스트 포함 · 전적 미반영'):u?u.nickname+' · '+u.wins+'승 '+u.losses+'패 '+u.draws+'무 · '+u.points+'점':'게스트 대전 · 전적 미반영');
  text('onlineStatus',online.room?'방 '+online.room+' · '+online.message:online.message);
  text('onlineTeam',online.team===null?'미참가':online.team===0?'내 팀: 청록':'내 팀: 산호');
- const busy=!!online.room||!!online.pending,waiting=online.state==='waiting';
+ const busy=!!online.room||!!online.pending||accountUi.busy,waiting=online.state==='waiting';
  $('lobbyBrowse').classList.toggle('hidden',!!online.room);
  $('lobbyMembers').classList.toggle('hidden',!waiting);
  $('onlineCreate').disabled=busy;$('onlineListed').disabled=busy;$('onlineRefresh').disabled=busy;
@@ -26,9 +31,9 @@ function updateLobby(){
  $('onlineStart').classList.toggle('hidden',online.team!==0);
  $('onlineStart').disabled=!waiting||online.team!==0||!online.roster.every(p=>p?.ready===true);
  text('onlineReady',online.roster[online.team]?.ready?'준비 취소':'준비 완료');
- for(let i=0;i<2;i++){const p=online.roster[i];text('onlineMember'+i,p?(skins[p.skin]?.eng??'캐릭터')+' · '+(p.ready?'준비 완료':'대기 중'):'빈 자리');}
+ for(let i=0;i<2;i++){const p=online.roster[i];text('onlineMember'+i,p?(p.nickname??'게스트')+' · '+(skins[p.skin]?.eng??'캐릭터')+' · '+(p.ready?'준비 완료':'대기 중'):'빈 자리');}
 
- $('onlineJoin').disabled=!!online.room||!!online.pending;
+ $('onlineJoin').disabled=busy;
  $('onlineCode').readOnly=!!online.room||!!online.pending;
  $('onlineLeave').disabled=!online.room&&!online.pending;
  if(online.room)$('onlineCode').value=online.room;
@@ -40,7 +45,7 @@ function onlineChanged(session){
  if(session.view&&['running','ended'].includes(session.view.state)){
   const first=game!==session.view;game=session.view;
   if(first){options.map=session.map;selection();}
-  if(changed||first){lock(true);overlay();if(game.state==='running')$('arena').focus();}
+  if(changed||first){lock(true);overlay();if(game.state==='running')$('arena').focus();else if(game.state==='ended'&&game.recordStatus==='recorded')accountUi.refresh();}
   hud();
  }else{
   if(game instanceof OnlineView){game=new Game(options);particles=[];pulseRings=[];keys.clear();holdDir=null;christmasMusic.stop();}
@@ -55,7 +60,7 @@ function onlineChanged(session){
  updateLobby();
 }
 function requestOnline(create){
- if(!isOnline()||online.room||online.pending)return;
+ if(!isOnline()||online.room||online.pending||accountUi.busy)return;
  initAudio();
  if(create)online.request({type:'create',map:options.map,skin:options.skin,listed:$('onlineListed').checked});
  else{const code=$('onlineCode').value.trim().toUpperCase();if(!/^[0-9A-F]{6}$/.test(code)){text('onlineStatus','6자리 방 코드를 입력하세요.');return;}online.request({type:'join',code,skin:options.skin});}
@@ -119,7 +124,7 @@ function initSettings(){
  $('enemySkin').onchange=e=>change('enemySkin',Number(e.target.value));
  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>change('mode',b.dataset.mode));$('difficulty').onchange=e=>change('difficulty',Number(e.target.value));
 }
-function change(k,v){if(settingsLocked)return;options[k]=v;reset(false);if(k==='mode'&&v==='online')refreshRooms();}
+function change(k,v){if(settingsLocked)return;options[k]=v;reset(false);if(k==='mode'&&v==='online'){refreshRooms();accountUi.refresh();}}
 function selection(){
  document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('selected',b.dataset.mode===options.mode);b.setAttribute('aria-pressed',b.dataset.mode===options.mode)});
  document.querySelectorAll('[data-map]').forEach(b=>{b.classList.toggle('selected',Number(b.dataset.map)===options.map);b.setAttribute('aria-pressed',Number(b.dataset.map)===options.map)});
@@ -148,7 +153,7 @@ function overlay(){const state=game.state;
   if(state==='running'){text('matchStatus','온라인 전투 중');return;}
   if(state==='ended'){
    text('overLabel','MATCH COMPLETE');text('overTitle',game.winner===-1?'무승부':game.winner===localTeam()?'승리!':'패배');
-   text('overDesc',(game.endReason==='disconnect'?'상대가 연결을 종료했습니다. · ':'')+'기지 '+game.hp[0]+' : '+game.hp[1]);
+   text('overDesc',(game.endReason==='disconnect'?'상대가 연결을 종료했습니다. · ':'')+'기지 '+game.hp[0]+' : '+game.hp[1]+(game.recordStatus==='recorded'?' · 전적 저장 완료':game.recordStatus==='failed'?' · 전적 저장 오류':' · 전적 미반영'));
    text('play','새 방 만들기');text('overSecondary','방 나가기');text('matchStatus','전투 종료');return;
   }
   text('overLabel','ONLINE ARENA');text('overTitle',online.room?(online.players===2?'대전 준비 중':'상대 대기 중'):online.pending?'서버 연결 중':'온라인 1:1 대전');
@@ -176,7 +181,7 @@ const P1={w:0,d:1,s:2,a:3},AR={arrowup:0,arrowright:1,arrowdown:2,arrowleft:3};
 function direct(team,d){if(isOnline()){online.command('move',{dir:d});return;}const p=game.players[team];p.target=null;game.move(team,d,false)}
 function action(which,team=0){if(game.state!=='running')return;initAudio();if(isOnline()){online.command(which==='place'?'guide':which);return;}let p=game.players[team];if(which==='place'){if(!game.guide(team)){notifyLocal(team,'유도 발판을 설치하거나 회전할 수 없습니다.');tone(110,.09,'triangle')}}else if(which==='pulse'){if(p.pulse>0)notifyLocal(team,'펄스 재충전 중');else game.pulse(team)}else if(which==='dash'){if(p.dash>0)notifyLocal(team,'대시 재충전 중');else{p.target=null;p.move=0;if(!game.move(team,p.dir,true))notifyLocal(team,'이동할 수 없는 방향입니다.')}}hud();}
 function notifyLocal(team,t){const p=game.players[team];game.emit('notice',p.x,p.y,team,t)}
-window.addEventListener('keydown',e=>{if(e.target.matches('select,input,textarea')||$('guide').open||game.state!=='running'&&e.target.matches('button'))return;let k=e.key.toLowerCase();if(k in P1||k in AR||[' ','shift','q','enter','m','n','p'].includes(k)){if(k==='enter'&&game.state!=='running')return;e.preventDefault();if(!e.repeat){if(k==='p'){togglePause();return}if(k===' '){action('place');return}if(k==='shift'){action('dash');return}if(k==='q'){action('pulse');return}if(options.mode==='local'&&k==='enter'){action('place',1);return}if(options.mode==='local'&&k==='m'){action('dash',1);return}if(options.mode==='local'&&k==='n'){action('pulse',1);return}}keys.add(k);if(k in P1)direct(0,P1[k]);if(k in AR)direct(options.mode==='local'?1:0,AR[k]);}});
+window.addEventListener('keydown',e=>{if(e.target.matches('select,input,textarea')||$('guide').open||$('accountDialog').open||game.state!=='running'&&e.target.matches('button'))return;let k=e.key.toLowerCase();if(k in P1||k in AR||[' ','shift','q','enter','m','n','p'].includes(k)){if(k==='enter'&&game.state!=='running')return;e.preventDefault();if(!e.repeat){if(k==='p'){togglePause();return}if(k===' '){action('place');return}if(k==='shift'){action('dash');return}if(k==='q'){action('pulse');return}if(options.mode==='local'&&k==='enter'){action('place',1);return}if(options.mode==='local'&&k==='m'){action('dash',1);return}if(options.mode==='local'&&k==='n'){action('pulse',1);return}}keys.add(k);if(k in P1)direct(0,P1[k]);if(k in AR)direct(options.mode==='local'?1:0,AR[k]);}});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();holdDir=null});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)christmasMusic.stop()});
 for(const a of ['place','dash','pulse'])$(a).onclick=()=>action(a);

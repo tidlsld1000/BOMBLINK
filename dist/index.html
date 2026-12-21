@@ -8,8 +8,8 @@
 <body>
 <header class="topbar">
  <a class="brand" href="./" aria-label="봄블링크 홈"><span class="brandmark"><i></i><i></i><i></i><i></i></span><span>BOMB<span class="lime">LINK</span><small>봄블링크</small></span></a>
- <div class="topmid"><span class="build">CHRISTMAS</span><span class="ver">V0.2.1 · DAY 10</span></div>
- <div class="topactions"><button id="sound" class="iconbtn" aria-label="소리 끄기" title="징글벨 배경음악 및 효과음 켜기/끄기">♪ <span>사운드</span></button><button id="help" class="iconbtn" title="게임 방법">? <span>도움말</span></button></div>
+ <div class="topmid"><span class="build">CHRISTMAS</span><span class="ver">V0.2.2 · DAY 11</span></div>
+ <div class="topactions"><button id="accountOpen" class="iconbtn">계정 · 랭킹</button><button id="sound" class="iconbtn" aria-label="소리 끄기" title="징글벨 배경음악 및 효과음 켜기/끄기">♪ <span>사운드</span></button><button id="help" class="iconbtn" title="게임 방법">? <span>도움말</span></button></div>
 </header>
 <main class="shell">
  <section class="intro"><div><p class="eyebrow"><span></span> WINTER FESTIVAL</p><h1>눈꽃 전장에서 코어를 지배하라<span>.</span></h1><p>크리스마스 전장에서도 게이트 하나로 승부를 뒤집으세요.</p></div><div class="record"><div><small>AI 전적</small><strong id="record">0승 0패 0무</strong></div><span class="record-icon">▥</span></div></section>
@@ -41,6 +41,7 @@
  <aside class="sidebar">
   <section id="onlinePanel" class="panel online-panel hidden" aria-label="온라인 방">
    <div class="panelhead"><h2>온라인 1:1</h2><span id="onlineTeam">미참가</span></div>
+   <p id="onlineAccountStatus">게스트 대전 · 전적 미반영</p>
    <p id="onlineStatus" role="status">온라인 방을 만들거나 참가하세요.</p>
    <div id="lobbyBrowse">
     <label class="lobby-listed"><input id="onlineListed" type="checkbox"> 공개 방 목록에 표시</label>
@@ -79,6 +80,19 @@
  <div class="guide-step"><span class="guide-icon" style="color:#ff8b68">▣</span><div><h3>상대 기지를 파괴하세요</h3><p>양쪽 성의 최대 체력은 각각 1,500입니다. 2×3칸 크기의 성은 어느 타일에서 접촉해도 공격됩니다. 적 성에 닿은 노란 옷의 기본 곰돌이는 14, 빨간 옷의 중형 곰돌이는 42, 보라색 옷의 대형 곰돌이는 70의 피해를 줍니다. 자기 기지로 들어온 아군 폭탄은 5만큼 회복합니다. 체력이 0이 되거나 제한 시간에 내구도가 더 높으면 승리합니다.</p></div></div>
  <div class="guide-step"><span class="guide-icon" style="color:#f3d376">✦</span><div><h3>특수 기술과 아이템</h3><p>Shift로 대시, Q로 주변 적 코어를 즉시 전환합니다. 필드의 배터리, 수리, 실드 아이템을 수집해 전세를 바꾸세요. 화면의 기술 버튼도 사용할 수 있습니다. 로봇마다 고유 능력이 있으며, 전투 설정에서 아군·상대 로봇의 능력을 확인할 수 있습니다.</p></div></div>
  <button class="primary" id="guideDone">확인</button>
+</dialog>
+<dialog id="accountDialog" aria-labelledby="accountTitle" class="account-dialog">
+ <div class="dialoghead"><div><h2 id="accountTitle">계정 및 온라인 랭킹</h2><p id="accountProfile">게스트 · 온라인 전적 미반영</p></div><button id="accountClose" class="iconbtn" aria-label="계정 창 닫기">닫기</button></div>
+ <form id="accountForm">
+  <label for="accountNickname">닉네임</label><input id="accountNickname" required minlength="3" maxlength="16" autocomplete="username" placeholder="한글·영문·숫자·밑줄 3~16자">
+  <label for="accountPassword">비밀번호</label><input id="accountPassword" type="password" required minlength="12" maxlength="128" autocomplete="current-password" placeholder="12~128자 · 테스트용 비밀번호">
+  <div class="account-actions"><button id="accountLogin" type="submit" class="primary" disabled>로그인</button><button type="button" id="accountRegister" class="secondary" disabled>회원가입</button></div>
+ </form>
+ <button id="accountLogout" class="secondary hidden">로그아웃</button>
+ <p id="accountNotice" role="status">현재 로컬 테스트 서버에서만 계정을 이용할 수 있습니다.</p>
+ <div class="account-rank-heading"><h3>온라인 랭킹</h3><button id="accountRefresh" class="iconbtn">새로고침</button></div>
+ <p id="rankingStatus">랭킹을 불러오세요.</p>
+ <div class="account-rank-scroll"><table><thead><tr><th>순위</th><th>닉네임</th><th>점수</th><th>승/패/무</th><th>승률</th></tr></thead><tbody id="accountRanking"></tbody></table></div>
 </dialog>
 <script type="module" src="game.mjs"></script>
 </body></html>

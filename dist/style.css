@@ -76,3 +76,17 @@ footer{color:#536f7b;border-top-color:#b6cdd4}
 .lobby-slot{display:grid;gap:4px;border:1px solid #3c6170;border-left:4px solid #00e5ff;padding:8px;margin:7px 0;border-radius:6px;font-size:12px}
 .lobby-slot.coral{border-left-color:#ff365d}.lobby-slot span{color:#b5d4de}.lobby-slot strong{color:#fff}
 #lobbyMembers button{margin:5px 0}#onlineStart{background:#b1762c!important}
+
+/* DAY11 account dialog */
+.account-dialog{width:min(570px,calc(100% - 24px));max-height:90vh;overflow:auto}
+.account-dialog .dialoghead p{font-size:13px;color:#bad6d6;margin:4px 0}
+.account-dialog form{display:grid;gap:8px;margin:12px 0}
+.account-dialog label,.account-dialog p{font-size:13px;color:#c4dee0}
+.account-dialog input{width:100%;border:1px solid #4d7375;border-radius:8px;background:#122c33;color:#e9f6f5;padding:11px;font:inherit}
+.account-actions{display:flex;gap:8px}.account-actions button{margin:0;flex:1}
+.account-rank-heading{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #36505b;padding-top:12px}
+.account-rank-heading h3{font-size:16px;margin:4px 0}.account-rank-scroll{overflow:auto;max-height:300px}
+.account-dialog table{font-size:12px;width:100%;border-collapse:collapse;text-align:left}
+.account-dialog th,.account-dialog td{padding:9px 5px;border-bottom:1px solid #36505b;white-space:nowrap}
+.account-dialog thead{background:#264953;color:#dff0f2}
+#onlineAccountStatus{color:#d8e9b3;font-weight:700}

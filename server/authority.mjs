@@ -1,4 +1,4 @@
-import {randomBytes} from 'node:crypto';
+import {randomBytes,randomUUID} from 'node:crypto';
 import {Game,maps,skins,W,H,CASTLE_MAX_HP} from '../dist/engine.mjs';
 
 const VERSION=1;
@@ -9,21 +9,22 @@ const allowedCommands=new Set(['move','aim','guide','dash','pulse','target','pla
 const codePattern=/^[0-9A-F]{6}$/;
 
 export class ArenaService {
- constructor({maxRooms=32,maxClients=64,now=Date.now,code=()=>randomBytes(3).toString('hex').toUpperCase(),rng=Math.random}={}){
+ constructor({maxRooms=32,maxClients=64,now=Date.now,code=()=>randomBytes(3).toString('hex').toUpperCase(),rng=Math.random,recordResult=null}={}){
   this.maxRooms=maxRooms;this.maxClients=maxClients;this.now=now;this.code=code;this.rng=rng;
-  this.rooms=new Map();this.clients=new Set();this.nextClient=0;
+  this.recordResult=recordResult;this.shuttingDown=false;this.rooms=new Map();this.clients=new Set();this.nextClient=0;
  }
- connect(send){
+ connect(send,account=null){
   if(this.clients.size>=this.maxClients)return null;
-  const c={id:++this.nextClient,send,room:null,team:null,lastSeq:0,windowStart:this.now(),messages:0};
+  const c={id:++this.nextClient,send,account:account?{id:account.id,nickname:account.nickname}:null,room:null,team:null,lastSeq:0,windowStart:this.now(),messages:0};
   this.clients.add(c);this.send(c,{type:'hello',protocol:VERSION});return c;
  }
  send(c,msg){if(this.clients.has(c)){try{c.send(msg);}catch{/* transport closes failed connections */}}}
  reject(c,code){this.send(c,{type:'error',code});return false;}
- roomInfo(r){return {type:'room',code:r.code,state:r.game?r.game.state:'waiting',map:r.map,players:r.members.filter(Boolean).length,listed:r.listed,host:0,roster:r.members.map((c,team)=>c?{team,skin:r.skins[team],ready:r.ready[team]}:null)};}
+ roomInfo(r){return {type:'room',code:r.code,state:r.game?r.game.state:'waiting',map:r.map,players:r.members.filter(Boolean).length,listed:r.listed,host:0,ranked:r.game?r.recordStatus!=='unranked':r.members.every(c=>c?.account)&&r.members[0].account.id!==r.members[1].account.id,roster:r.members.map((c,team)=>c?{team,skin:r.skins[team],ready:r.ready[team],nickname:c.account?.nickname??null}:null)};}
  listRooms(){return [...this.rooms.values()].filter(r=>r.listed&&!r.game&&r.members[0]&&!r.members[1]).map(r=>({code:r.code,map:r.map,players:1,capacity:2}));}
  broadcast(r,msg){for(const c of r.members)if(c)this.send(c,msg);}
  newCode(){for(let n=0;n<100;n++){const code=this.code();if(codePattern.test(code)&&!this.rooms.has(code))return code;}return null;}
+ accountBusy(c){return !!c.account&&[...this.clients].some(other=>other!==c&&other.room&&other.account?.id===c.account.id);}
  assign(c,r,team,skin){
   r.members[team]=c;r.skins[team]=skin;r.ready=[false,false];c.room=r;c.team=team;c.lastSeq=0;
   this.send(c,{type:'joined',code:r.code,team,map:r.map});
@@ -32,6 +33,7 @@ export class ArenaService {
  create(c,m){
   if(!(exact(m,['type','map','skin'])||exact(m,['type','map','skin','listed'])&&typeof m.listed==='boolean')||!validIndex(m.map,maps)||!validIndex(m.skin,skins))return this.reject(c,'BAD_SETTINGS');
   if(c.room)return this.reject(c,'ALREADY_IN_ROOM');
+  if(this.accountBusy(c))return this.reject(c,'ACCOUNT_IN_ROOM');
   if(this.rooms.size>=this.maxRooms)return this.reject(c,'ROOM_LIMIT');
   const code=this.newCode();if(!code)return this.reject(c,'ROOM_LIMIT');
   const r={code,map:m.map,members:[null,null],skins:[0,0],ready:[false,false],listed:m.listed===true,game:null,createdAt:this.now(),endedAt:null,endReason:null,tick:0,eventSeq:0,eventLog:[]};
@@ -40,6 +42,7 @@ export class ArenaService {
  join(c,m){
   if(!exact(m,['type','code','skin'])||typeof m.code!=='string'||!codePattern.test(m.code)||!validIndex(m.skin,skins))return this.reject(c,'BAD_SETTINGS');
   if(c.room)return this.reject(c,'ALREADY_IN_ROOM');
+  if(this.accountBusy(c))return this.reject(c,'ACCOUNT_IN_ROOM');
   const r=this.rooms.get(m.code);
   if(!r)return this.reject(c,'ROOM_NOT_FOUND');
   if(r.game||r.members[1])return this.reject(c,'ROOM_UNAVAILABLE');
@@ -58,6 +61,8 @@ export class ArenaService {
   if(c.team!==0)return this.reject(c,'HOST_ONLY');
   if(!r.members.every(Boolean)||!r.ready.every(Boolean))return this.reject(c,'NOT_READY');
   r.game=new Game({mode:'local',map:r.map,skin:r.skins[0],enemySkin:r.skins[1],characterAbilities:true,rng:this.rng,duration:150});
+  r.matchId=randomUUID();r.recordPlayers=r.members.map(c=>c.account?.id??null);
+  r.recordStatus=r.recordPlayers.every(Boolean)&&r.recordPlayers[0]!==r.recordPlayers[1]&&this.recordResult?'pending':'unranked';
   r.game.start();this.broadcast(r,this.roomInfo(r));this.publish(r);return true;
  }
  input(c,m){
@@ -108,7 +113,7 @@ export class ArenaService {
   }
   if(!r.members.some(Boolean)){this.dropRoom(r);this.send(c,{type:'left'});return;}
   if(r.game.state==='running'){
-   r.game.state='ended';r.game.winner=1-team;r.endReason='disconnect';r.endedAt=this.now();
+   r.game.state='ended';r.game.winner=1-team;r.endReason='disconnect';r.endedAt=this.now();this.finishRecord(r);
   }
   this.broadcast(r,this.roomInfo(r));this.publish(r);this.send(c,{type:'left'});
  }
@@ -118,13 +123,19 @@ export class ArenaService {
   for(const c of r.members)if(c){c.room=null;c.team=null;c.lastSeq=0;this.send(c,{type:'left',reason});}
   r.members=[null,null];
  }
+ finishRecord(r){
+  if(r.recordStatus!=='pending')return;
+  if(this.shuttingDown){r.recordStatus='unranked';return;}
+  try{this.recordResult({id:r.matchId,players:r.recordPlayers,winner:r.game.winner,reason:r.endReason});r.recordStatus='recorded';}
+  catch{r.recordStatus='failed';console.error('BOMBLINK match record write failed');}
+ }
  publish(r){
   for(const e of r.game.events.splice(0)){r.eventLog.push({...e,eventId:++r.eventSeq});if(r.eventLog.length>70)r.eventLog.shift();}
   this.broadcast(r,this.snapshot(r));
  }
  snapshot(r){
   const g=r.game;
-  return {type:'snapshot',code:r.code,tick:r.tick,map:r.map,state:g.state,time:g.time,elapsed:g.elapsed,winner:g.winner,endReason:r.endReason,
+  return {type:'snapshot',code:r.code,tick:r.tick,map:r.map,state:g.state,time:g.time,elapsed:g.elapsed,winner:g.winner,endReason:r.endReason,recordStatus:r.recordStatus??'unranked',
    castleMaxHp:CASTLE_MAX_HP,hp:[...g.hp],shields:[...g.shields],spawnPending:[...g.spawnPending],events:r.eventLog.map(e=>({...e})),
    players:g.players.map(p=>({team:p.team,skin:p.skin,x:p.x,y:p.y,px:p.px,py:p.py,dir:p.dir,energy:p.energy,dash:p.dash,pulse:p.pulse,move:p.move,target:p.target?{...p.target}:null,ability:{...p.ability}})),
    gates:[...g.gates.values()].map(a=>({...a})),cores:g.cores.map(c=>({...c,waypoint:c.waypoint?{...c.waypoint}:null})),items:g.items.map(i=>({...i})),stats:g.stats.map(s=>({...s}))};
@@ -135,7 +146,7 @@ export class ArenaService {
    if(!r.game){if(now-r.createdAt>300000)this.dropRoom(r);continue;}
    if(r.game.state==='running'){
     r.game.step(dt);r.tick++;
-    if(r.game.state==='ended'){r.endReason='match_complete';r.endedAt=now;}
+    if(r.game.state==='ended'){r.endReason='match_complete';r.endedAt=now;this.finishRecord(r);}
     if(r.tick%2===0||r.game.state==='ended')this.publish(r);
    }else if(r.endedAt!==null&&now-r.endedAt>60000)this.dropRoom(r);
   }

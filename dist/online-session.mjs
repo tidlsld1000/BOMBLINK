@@ -14,7 +14,7 @@ export class OnlineView {
  accept(s,now){
   if(!validSnapshot(s)||s.code!==this.code||s.tick<this.tick||this.state==='ended'||(s.tick===this.tick&&s.state===this.state))return false;
   this.tick=s.tick;this.state=s.state;this.map=maps[s.map];this.walls=new Set(this.map.walls.map(([x,y])=>x+','+y));
-  this.time=s.time;this.elapsed=s.elapsed;this.winner=s.winner;this.endReason=s.endReason;this.hp=[...s.hp];this.shields=[...s.shields];
+  this.time=s.time;this.elapsed=s.elapsed;this.winner=s.winner;this.endReason=s.endReason;this.recordStatus=s.recordStatus??'unranked';this.hp=[...s.hp];this.shields=[...s.shields];
   this.players=s.players.map(p=>({...p,target:p.target?{...p.target}:null,ability:{...p.ability}}));
   this.gates=new Map(s.gates.map(g=>[g.x+','+g.y,{...g}]));
   this.cores=s.cores.map(c=>({...c,waypoint:c.waypoint?{...c.waypoint}:null}));this.items=s.items.map(i=>({...i}));this.stats=s.stats.map(v=>({...v}));this.spawnPending=[...s.spawnPending];
@@ -29,13 +29,13 @@ export class OnlineView {
  renderLag(now){return this.state==='running'?Math.max(0,Math.min(.1,(now-this.receivedAt)/1000)):0;}
 }
 const errors={
- BAD_SETTINGS:'전장, 캐릭터 또는 방 코드를 확인하세요.',ROOM_NOT_FOUND:'존재하지 않는 방입니다.',ROOM_UNAVAILABLE:'경기가 이미 시작되었거나 종료되었습니다.',ROOM_LIMIT:'빈 방이 없습니다.',ALREADY_IN_ROOM:'이미 방에 참가했습니다.',HOST_ONLY:'방장만 경기를 시작할 수 있습니다.',NOT_READY:'두 참가자가 모두 준비해야 합니다.',NOT_WAITING:'대기 중인 방에서만 가능합니다.',BAD_INPUT:'허용되지 않는 입력입니다.'
+ BAD_SETTINGS:'전장, 캐릭터 또는 방 코드를 확인하세요.',ROOM_NOT_FOUND:'존재하지 않는 방입니다.',ROOM_UNAVAILABLE:'경기가 이미 시작되었거나 종료되었습니다.',ROOM_LIMIT:'빈 방이 없습니다.',ALREADY_IN_ROOM:'이미 방에 참가했습니다.',ACCOUNT_IN_ROOM:'같은 계정으로 이미 다른 방에 참가했습니다.',HOST_ONLY:'방장만 경기를 시작할 수 있습니다.',NOT_READY:'두 참가자가 모두 준비해야 합니다.',NOT_WAITING:'대기 중인 방에서만 가능합니다.',BAD_INPUT:'허용되지 않는 입력입니다.'
 };
 export class OnlineSession {
  constructor({url,WebSocketImpl=globalThis.WebSocket,now=()=>performance.now(),onChange=()=>{}}={}){
   this.url=url;this.WebSocketImpl=WebSocketImpl;this.now=now;this.onChange=onChange;this.socket=null;this.timer=null;this.resetState();
  }
- resetState(){this.room=null;this.team=null;this.map=null;this.players=0;this.roster=[null,null];this.listed=false;this.view=null;this.seq=0;this.lastMove=-Infinity;this.pending=null;this.state='idle';this.message='온라인 방을 만들거나 참가하세요.';}
+ resetState(){this.room=null;this.team=null;this.map=null;this.players=0;this.roster=[null,null];this.listed=false;this.ranked=false;this.view=null;this.seq=0;this.lastMove=-Infinity;this.pending=null;this.state='idle';this.message='온라인 방을 만들거나 참가하세요.';}
  notify(){this.onChange(this);}
  clearTimer(){if(this.timer!==null){clearTimeout(this.timer);this.timer=null;}}
  close(notify=false){
@@ -63,7 +63,7 @@ export class OnlineSession {
    this.clearTimer();this.pending=null;this.room=m.code;this.team=m.team;this.map=m.map;this.seq=0;this.lastMove=-Infinity;
    this.view=new OnlineView(m.code);this.state='waiting';this.message='상대 플레이어를 기다리는 중입니다.';this.notify();
   }else if(m.type==='room'&&this.room&&m.code===this.room){
-   this.players=m.players;this.roster=pair(m.roster)?m.roster:[null,null];this.listed=m.listed===true;
+   this.players=m.players;this.roster=pair(m.roster)?m.roster:[null,null];this.listed=m.listed===true;this.ranked=m.ranked===true;
    if(m.state==='waiting'){
     this.message=this.players<2?'상대 플레이어를 기다리는 중입니다.':this.roster.every(p=>p?.ready)?(this.team===0?'모두 준비 완료 · 경기 시작 가능':'모두 준비 완료 · 방장 시작 대기'):'두 플레이어 모두 준비 버튼을 누르세요.';
    }

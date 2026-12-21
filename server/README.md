@@ -1,4 +1,4 @@
-# BOMBLINK V0.2.1 — online server prototype
+# BOMBLINK V0.2.2 — online server prototype
 
 This development checkpoint integrates the same-origin HTTP/WebSocket server into the original Christmas game. Offline AI, local 2P and practice are preserved; the separate online lab is retained for diagnostics.
 
@@ -25,8 +25,11 @@ The diagnostic page remains at http://127.0.0.1:8080/online-lab.html.
 - A room waits for at most five minutes; a waiting guest leaving resets readiness and permits another guest, while a waiting host leaving closes the room; completed rooms expire after one minute. Disconnect during a match ends it with the remaining player as the winner.
 - The prototype uses bounded rooms and connections, a 1 KiB maximum WebSocket message size, rate limiting, heartbeat and same-origin browser handshake checks. These are basic local prototype protections, not a production security certification.
 
+## Accounts and records
+Open Account / Ranking on the main page. Register a nickname (3–16 Korean or Latin letters, numbers or underscores) and a test password (12–128 characters). Login and logout use an HttpOnly, SameSite=Strict cookie and same-origin JSON POST requests on localhost. The database at data/bomblink.sqlite is excluded from Git; user data and match outcomes persist across restarts. Sessions are in memory and expire after 12 hours or restart. The server records completed games and disconnect forfeits for two distinct logged-in accounts only; guest matches, shutdowns and offline games do not count. Wins award 3 points, draws 1 and losses 0. Rankings are provisional and do not yet prevent collusion. No personal email or real password is required. Do not reuse an existing password.
+
 ## Limitations
 
-The default bind address is loopback (127.0.0.1). A public deployment requires a suitable Node host, HTTPS/WSS, identity/authentication, stronger abuse controls and deployment testing. This checkpoint does not support reconnect, accounts, persistent ranking, Internet matchmaking, or production Internet hosting. The integrated UI uses bounded visual interpolation between authoritative snapshots; it never advances game rules locally. The separate lab page remains simplified. Do not expose the prototype directly to the public Internet.
+The default bind address is loopback (127.0.0.1). A public deployment requires a suitable Node host, HTTPS/WSS, identity/authentication, stronger abuse controls and deployment testing. This checkpoint does not support reconnect, password recovery, email verification, anti-collusion, Internet matchmaking, or production Internet hosting. Account endpoints are loopback-only; HTTP is for local development, not real credentials or public deployment. The integrated UI uses bounded visual interpolation between authoritative snapshots; it never advances game rules locally. The separate lab page remains simplified. Do not expose the prototype directly to the public Internet.
 
 The server uses ws with the exact version in package-lock.json. No existing game assets or game logic were removed.

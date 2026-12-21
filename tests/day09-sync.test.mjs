@@ -81,7 +81,7 @@ test('Client input messages carry no team, sequence is monotonic and hold moveme
 test('Original UI contains online room controls, retains offline modes and excludes local simulation online',()=>{
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
  const ui=readFileSync(new URL('../dist/game.mjs',import.meta.url),'utf8');
- assert.ok(html.includes('V0.2.1 · DAY 10'));
+ assert.ok(html.includes('V0.2.2 · DAY 11'));
  for(const id of ['onlinePanel','onlineCreate','onlineJoin','onlineCode','onlineLeave','onlineStatus','onlineTeam'])assert.equal(html.split('id="'+id+'"').length-1,1);
  for(const mode of ['ai','local','practice','online'])assert.ok(html.includes('data-mode="'+mode+'"'));
  assert.ok(ui.includes('if(!isOnline())game.step(dt)'));
