@@ -34,7 +34,7 @@ function robot(c,x,y,s,skinIdx,team=0,dir=1,face=false){
 function initSettings(){
  document.querySelectorAll('[data-bear-level]').forEach(c=>drawBearCore(c.getContext('2d'),26,26,Number(c.dataset.bearLevel),'#8eacb0',1,0,false));
  maps.forEach((m,i)=>{
-  let b=document.createElement('button');b.className='mapcard';b.dataset.map=i;b.setAttribute('aria-label',m.name);b.innerHTML='<canvas width="90" height="54"></canvas><span><b></b><small></small></span><i class="check">✓</i>';b.querySelector('b').textContent=m.name;b.querySelector('small').textContent=m.desc;const v=b.querySelector('canvas').getContext('2d');v.fillStyle='#e6f0f5';v.fillRect(0,0,90,54);for(let x=0;x<W;x++)for(let y=0;y<H;y++){v.fillStyle=(x+y)%2?'#f9fdff':'#d9e9ef';v.fillRect(x*6+0.4,y*6+.4,5.2,5.2)}for(const [x,y] of m.walls){v.fillStyle='#337c66';v.globalAlpha=.9;v.fillRect(x*6+.6,y*6+.6,4.8,4.8)}v.globalAlpha=1;for(let t=0;t<2;t++){const a=BASE_AREAS[t];v.fillStyle=teamColors[t];v.fillRect(a.x*6+1,a.y*6+1,a.w*6-2,a.h*6-2);}b.addEventListener('click',()=>change('map',i));$('maps').append(b);
+  let b=document.createElement('button');b.className='mapcard';b.dataset.map=i;b.setAttribute('aria-label',m.name);b.innerHTML='<canvas width="90" height="54"></canvas><span><b></b><small></small></span><i class="check">✓</i>';b.querySelector('b').textContent=m.name;b.querySelector('small').textContent=m.desc;const v=b.querySelector('canvas').getContext('2d');v.fillStyle='#e6f0f5';v.fillRect(0,0,90,54);for(let x=0;x<W;x++)for(let y=0;y<H;y++){v.fillStyle=(x+y)%2?'#f9fdff':'#d9e9ef';v.fillRect(x*6+0.4,y*6+.4,5.2,5.2)}for(const [x,y] of m.walls){v.fillStyle=m.winterTheme==='candy'?'#ac4167':m.winterTheme==='village'?'#528cae':'#337c66';v.globalAlpha=.9;v.fillRect(x*6+.6,y*6+.6,4.8,4.8)}v.globalAlpha=1;for(let t=0;t<2;t++){const a=BASE_AREAS[t];v.fillStyle=teamColors[t];v.fillRect(a.x*6+1,a.y*6+1,a.w*6-2,a.h*6-2);}b.addEventListener('click',()=>change('map',i));$('maps').append(b);
  });
  skins.forEach((s,i)=>{const b=document.createElement('button');b.className='robot';b.dataset.skin=i;b.title=s.name+' · '+passiveLabel(i);b.setAttribute('aria-label',s.name+' 선택 · '+passiveLabel(i));b.innerHTML='<canvas width="64" height="64"></canvas>';robot(b.firstChild.getContext('2d'),32,32,1.33,i,0,1,true);b.addEventListener('click',()=>change('skin',i));$('robots').append(b);const opt=document.createElement('option');opt.value=i;opt.textContent=s.eng+' · '+s.name;$('enemySkin').append(opt);});
  $('enemySkin').onchange=e=>change('enemySkin',Number(e.target.value));
@@ -101,10 +101,11 @@ function events(){for(const e of game.events.splice(0)){let team=e.team>=0?e.tea
  if(['hit','capture','upgrade','super-upgrade','pulse','item','shield','repair','notice'].includes(e.type))particles.push({x:e.x*T+T/2,y:e.y*T+18,vx:0,vy:-29,life:evolving?2.5:1.1,col:accent,text:superUp?'대형 곰돌이!':up?'중형 곰돌이!':e.text});
  }}
 function arrow(c,x,y,d,col,size=16){c.save();c.translate(x,y);c.rotate(d*Math.PI/2);poly(c,[[0,-size],[-size*.67,-size*.03],[-size*.23,-size*.03],[-size*.23,size*.73],[size*.23,size*.73],[size*.23,-size*.03],[size*.67,-size*.03]],col);c.restore()}
-const winterGround=document.createElement("canvas");winterGround.width=900;winterGround.height=540;drawWinterGround(winterGround.getContext("2d"));
+const winterGround=document.createElement("canvas");winterGround.width=900;winterGround.height=540;let paintedMap=null;
 function drawMap(){
+ if(paintedMap!==game.map){drawWinterGround(winterGround.getContext("2d"),game.map);paintedMap=game.map;}
  ctx.drawImage(winterGround,0,0);
- drawWinterWalls(ctx,game.map.walls,previewTime);
+ drawWinterWalls(ctx,game.map.walls,previewTime,game.map);
  drawSnowfall(ctx,previewTime,reducedMotion.matches);
  drawFestiveFlight(ctx,previewTime,reducedMotion.matches);
  for(let i=0;i<2;i++)drawBase(i);

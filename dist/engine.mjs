@@ -17,7 +17,9 @@ export const maps=[
  {name:'오비트 도크',eng:'ORBIT DOCK',desc:'상단·중앙·하단 개방 전장',color:'#54d7dc',ground:'#14282d',walls:mirror([[3,1],[3,2],[3,6],[3,7],[5,3],[5,5]])},
  {name:'프리즘 정원',eng:'PRISM GARDEN',desc:'중앙 장벽을 돌아가는 교차로',color:'#99df8d',ground:'#213529',walls:[...mirror([[3,2],[3,6],[5,1],[5,7],[6,3],[6,5]]),[7,4]]},
  {name:'네온 협곡',eng:'NEON CANYON',desc:'좁은 갈림길을 선점하는 맵',color:'#c49dff',ground:'#2b243d',walls:[...mirror([[3,0],[3,1],[3,3],[3,4],[3,5],[3,7],[3,8],[5,2],[5,6]]),[7,0],[7,1],[7,7],[7,8]]},
- {name:'솔라 파운드리',eng:'SOLAR FOUNDRY',desc:'네 개의 기둥과 열린 중앙 전장',color:'#f4b86b',ground:'#352b22',walls:mirror([[4,1],[5,1],[4,2],[5,2],[4,6],[5,6],[4,7],[5,7],[3,2]])}
+ {name:'솔라 파운드리',eng:'SOLAR FOUNDRY',desc:'네 개의 기둥과 열린 중앙 전장',color:'#f4b86b',ground:'#352b22',walls:mirror([[4,1],[5,1],[4,2],[5,2],[4,6],[5,6],[4,7],[5,7],[3,2]])},
+ {name:'스노우 빌리지',eng:'SNOW VILLAGE',desc:'넓은 광장과 눈 덮인 골목',color:'#76bbd6',ground:'#dbeef6',winterTheme:'village',walls:[...mirror([[3,1],[4,1],[3,7],[4,7],[5,2],[5,6],[6,3],[6,5]]),[7,0],[7,8]]},
+ {name:'캔디 케인 광장',eng:'CANDY CANE SQUARE',desc:'지그재그 통로와 교차 랠리',color:'#e87e98',ground:'#fae7eb',winterTheme:'candy',walls:[...mirror([[3,0],[3,1],[3,3],[3,5],[3,7],[3,8],[5,1],[5,2],[5,6],[5,7],[6,4]]),[7,2],[7,6]]}
 ];
 // Six tiles per castle, with three outward-facing spawn ports.
 export const BASE_AREAS=[{x:0,y:3,w:2,h:3},{x:13,y:3,w:2,h:3}];

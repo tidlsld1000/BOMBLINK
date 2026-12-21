@@ -46,8 +46,9 @@ function snowman(c,x,y,seed){
  c.restore();
 }
 export function drawWinterGround(c,map){
- c.fillStyle='#d9e8ee';c.fillRect(0,0,WORLD_W,WORLD_H);
- const ice=['#eef6fa','#f7fbfd','#f1f8fb','#fbfdff'];
+ const theme=map?.winterTheme;
+ c.fillStyle=theme==='candy'?'#eddbe4':theme==='village'?'#bcdbe9':'#d9e8ee';c.fillRect(0,0,WORLD_W,WORLD_H);
+ const ice=theme==='candy'?['#fff2f5','#fff9fa','#fce8ef','#fff6fa']:theme==='village'?['#e0f1fa','#f4fbff','#e8f5fc','#effaff']:['#eef6fa','#f7fbfd','#f1f8fb','#fbfdff'];
  for(let y=0;y<9;y++)for(let x=0;x<15;x++){
   const a=x*TILE,b=y*TILE;
   rect(c,a+.8,b+.8,58.4,58.4,3,ice[(x+y)%2+(hash(x+15*y)>.5?2:0)]);
@@ -62,14 +63,37 @@ export function drawWinterGround(c,map){
  // Frosted corners signify the area boundary, not new obstacles.
  c.strokeStyle='#a3c4d2';c.lineWidth=2;c.strokeRect(1,1,898,538);
 }
-export function drawWinterWalls(c,walls,t){
+function cottage(c,x,y){
+ c.save();c.translate(x,y);
+ ellipse(c,0,22,25,7,'#adc6d7');
+ rect(c,-19,-9,38,32,4,'#ad795e','#79513d',1.4);
+ shape(c,[[-24,-11],[0,-29],[24,-11]],'#9c4450','#74323c',1.5);
+ shape(c,[[-24,-11],[0,-29],[24,-11],[15,-12],[0,-22],[-17,-11]],'#fffaff');
+ rect(c,-6,5,12,18,2,'#714a36','#583929',1);
+ for(const wx of [-15,8]){rect(c,wx,-3,8,10,1,'#ffdb81','#614837',1);line(c,[[wx+4,-3],[wx+4,7]],'#875d3c',1);line(c,[[wx,2],[wx+8,2]],'#875d3c',1)}
+ gift(c,11,13,11,9,'#459d8b');c.restore();
+}
+function candyPost(c,x,y){
+ c.save();c.translate(x,y);
+ ellipse(c,0,22,25,7,'#d2b8c6');
+ rect(c,-21,10,42,12,4,'#fff5f6','#c899a9',1.2);
+ // Candy cane: hook and alternating red and white stripes.
+ c.beginPath();c.moveTo(-7,16);c.lineTo(-7,-16);c.bezierCurveTo(-7,-32,15,-32,15,-17);
+ c.lineCap='round';c.strokeStyle='#b34c63';c.lineWidth=11;c.stroke();
+ c.strokeStyle='#fff9f9';c.lineWidth=8;c.stroke();
+ c.setLineDash([4,7]);c.strokeStyle='#d74462';c.lineWidth=8;c.stroke();c.setLineDash([]);
+ gift(c,5,11,13,11,'#5298a9');c.restore();
+}
+export function drawWinterWalls(c,walls,t,map){
  walls.forEach(([x,y],i)=>{
   const seed=x+15*y;
   const cx=x*TILE+30,cy=y*TILE+30;
   // Choose mirrored decorations consistently; the original obstacle area remains obvious.
   const kind=(Math.min(x,14-x)+y)%4===0?'snowman':'tree';
   rect(c,x*TILE+3,y*TILE+3,54,54,7,'#cbdfe8','#a7c3d1',1);
-  if(kind==='snowman')snowman(c,cx,cy+2,seed);else tree(c,cx,cy+2,t,seed);
+  if(map?.winterTheme==='village'&&(Math.min(x,14-x)+y)%3===1)cottage(c,cx,cy+2);
+  else if(map?.winterTheme==='candy'&&(Math.min(x,14-x)+y)%3!==0)candyPost(c,cx,cy+2);
+  else if(kind==='snowman')snowman(c,cx,cy+2,seed);else tree(c,cx,cy+2,t,seed);
  });
 }
 export function drawCastleSnow(c,x,y,w,t){

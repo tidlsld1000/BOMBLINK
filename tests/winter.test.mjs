@@ -17,7 +17,7 @@ test('winter painting supports every existing map without mutating its rules',()
  const c=new Proxy({},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
  for(let i=0;i<maps.length;i++){
   const before=JSON.stringify(maps[i]),g=new Game({map:i});
-  drawWinterGround(c,maps[i]);drawWinterWalls(c,maps[i].walls,12);
+  drawWinterGround(c,maps[i]);drawWinterWalls(c,maps[i].walls,12,maps[i]);
   drawCastleSnow(c,0,180,120,12);drawSnowfall(c,12);drawFestiveFlight(c,12);
   assert.equal(JSON.stringify(maps[i]),before);
   assert.deepEqual(g.hp,[CASTLE_MAX_HP,CASTLE_MAX_HP]);
