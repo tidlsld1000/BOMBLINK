@@ -133,7 +133,7 @@ test('Release UI connection markers',()=>{
         );
     }
 
-    assert.match(html,/V0\.1\.\d+\s*·\s*DAY/);
+    assert.match(html,/V\d+\.\d+\.\d+\s*·\s*DAY/);
 
     for(const marker of [
         'characterAbilities:true',

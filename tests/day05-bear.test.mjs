@@ -31,7 +31,7 @@ test('Canvas bear rendering supports every tier, team, direction and motion mode
 test('V0.1.7 game and all three tier previews are wired',()=>{
     const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
     const ui=readFileSync(new URL('../dist/game.mjs',import.meta.url),'utf8');
-    assert.match(html,/V0\.1\.\d+\s*·\s*DAY/);
+    assert.match(html,/V\d+\.\d+\.\d+\s*·\s*DAY/);
     for(const level of [0,1,2])assert.equal(html.split(`data-bear-level="${level}"`).length-1,1);
     assert.ok(ui.includes('drawBearCore(ctx,x,y,level,col,c.dir'));
     assert.ok(ui.includes("from './bear.mjs'"));
