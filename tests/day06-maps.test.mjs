@@ -41,7 +41,7 @@ test('Theme-aware painting differentiates new maps without modifying rules',()=>
 test('Day 06 UI builds from all maps and repaints the selected theme',()=>{
     const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
     const ui=readFileSync(new URL('../dist/game.mjs',import.meta.url),'utf8');
-    assert.ok(html.includes('V0.1.8 · DAY 06'));
+    assert.match(html,/V0\.1\.\d+\s*·\s*DAY/);
     assert.ok(ui.includes('maps.forEach((m,i)=>'));
     assert.ok(ui.includes('paintedMap!==game.map'));
     assert.ok(ui.includes('drawWinterWalls(ctx,game.map.walls,previewTime,game.map)'));

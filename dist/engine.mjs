@@ -26,7 +26,11 @@ export const BASE_AREAS=[{x:0,y:3,w:2,h:3},{x:13,y:3,w:2,h:3}];
 export const BASES=[[1,4],[13,4]];
 export const baseTeam=(x,y)=>BASE_AREAS.findIndex(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
 export const SPAWN_ROWS=[4,3,5];
-export const DIFFICULTIES=[{name:'쉬움',rate:0.62,react:0.85},{name:'보통',rate:0.34,react:0.45},{name:'어려움',rate:0.19,react:0.18}];
+export const DIFFICULTIES=[
+ {name:'쉬움',rate:0.62,react:0.85,horizon:1,tactics:0},
+ {name:'보통',rate:0.34,react:0.45,horizon:2,tactics:1},
+ {name:'어려움',rate:0.19,react:0.18,horizon:3,tactics:2}
+];
 const key=(x,y)=>x+','+y;
 const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 export class Game {
@@ -183,16 +187,116 @@ export class Game {
   if(victim!==-1){if(victim!==c.team){if(this.shields[victim]>0){this.shields[victim]--;this.emit('shield',nx,ny,victim,'방어!')}else{const damage=Math.min(coreDamage(c),this.hp[victim]);this.hp[victim]-=damage;this.stats[c.team].damage+=damage;this.emit('hit',nx,ny,c.team,'−'+damage);}}else {this.hp[victim]=Math.min(CASTLE_MAX_HP,this.hp[victim]+5);this.emit('repair',nx,ny,victim,'+5');}return false;}
   return true;
  }
+ // Predict a short visible route without moving cores, consuming gates or changing HP.
+ aiForecast(c,horizon=this.difficulty.horizon){
+  const sim={...c},result=[{x:c.x,y:c.y,step:0,team:c.team}];
+  for(let i=1;i<=horizon;i++){
+   const gate=this.gates.get(key(sim.x,sim.y));
+   if(gate&&gate.life>Math.max(0,c.wait??0)+(i-1)*.38){sim.team=gate.team;sim.dir=gate.dir;sim.manual=1;sim.waypoint=null;}
+   else if(sim.manual===0){
+    if(sim.waypoint&&sim.x===sim.waypoint.x&&sim.y===sim.waypoint.y)sim.waypoint=null;
+    const route=this.automaticRoute(sim);if(!route?.length)break;sim.dir=route[0];
+   }
+   let [dx,dy]=DIRS[sim.dir],x=sim.x+dx,y=sim.y+dy;
+   if(!this.open(x,y)){sim.manual=0;sim.waypoint=null;const route=this.pathToBase(sim.x,sim.y,1-sim.team);if(!route?.length)break;sim.dir=route[0];[dx,dy]=DIRS[sim.dir];x=sim.x+dx;y=sim.y+dy;}
+   if(!this.open(x,y,true)||this.coreOccupied(x,y,c))break;
+   sim.x=x;sim.y=y;result.push({x,y,step:i,team:sim.team});
+  }
+  return result;
+ }
+ aiStance(){
+  if(this.hp[1]<=375||this.cores.some(c=>c.team===0&&c.x>=11&&coreDamage(c)>=42))return 'defend';
+  if(this.time<=35&&this.hp[1]<this.hp[0])return 'attack';
+  return 'balanced';
+ }
+ aiThreats(stance=this.aiStance()){
+  const p=this.players[1],hard=this.difficulty.tactics===2;
+  const approach=c=>Math.max(0,13-c.x)+Math.max(0,3-c.y,c.y-5);
+  const score=c=>(hard?coreDamage(c):coreDamage(c)*.45)+(stance==='defend'?8:4)*(15-approach(c))-dist(c,p);
+  return this.cores.filter(c=>c.team===0&&!(c.life<=0))
+   .filter(c=>{const gate=this.gates.get(key(c.x,c.y));return !(gate?.team===1&&gate.life>Math.max(0,c.wait??0));})
+   .sort((a,b)=>score(b)-score(a)||(a.id??0)-(b.id??0));
+ }
+ aiMoveRoute(route){
+  const p=this.players[1];if(!route?.length)return false;
+  const hard=this.difficulty.tactics===2;
+  const dash=hard&&p.dash<=0&&route.length>=p.ability.dashDistance&&route.slice(0,p.ability.dashDistance).every(d=>d===route[0]);
+  return this.move(1,route[0],dash);
+ }
+ aiPlaceAt(x,y){
+  const route=this.pathToBase(x,y,0);
+  return !!route?.length&&this.place(1,x,y,route[0]);
+ }
+ aiCounterGate(){
+  const p=this.players[1];if(p.energy<1||p.cooldown>0)return false;
+  const friendly=this.cores.filter(c=>c.team===1&&dist(c,p)<=5).sort((a,b)=>coreDamage(b)-coreDamage(a));
+  for(const c of friendly){
+   for(const tile of this.aiForecast(c,1)){
+    const gate=this.gates.get(key(tile.x,tile.y));
+    if(gate?.team===0&&dist(tile,p)<=2&&this.aiPlaceAt(tile.x,tile.y))return true;
+   }
+  }
+  return false;
+ }
+ aiCollectItem(maxRange){
+  const p=this.players[1];let choice=null,best=-Infinity;
+  for(const item of this.items){
+   if(dist(item,p)>maxRange||!(item.life>0))continue;
+   const value=item.type==='battery'?(p.energy<=1?24:p.energy<=2?12:0):
+    item.type==='shield'?(this.shields[1]<2?15:0):item.type==='repair'?(this.hp[1]<=CASTLE_MAX_HP-12?12:0):0;
+   if(!value)continue;
+   const route=this.path(p.x,p.y,item.x,item.y,true);
+   if(route===null||route.length>maxRange||route.length*this.difficulty.rate>=item.life)continue;
+   const score=value-route.length*2;
+   if(score>best&&score>0){choice={item,route};best=score;}
+  }
+  if(!choice)return false;
+  if(!choice.route.length){this.collect(p);return true;}
+  return this.aiMoveRoute(choice.route);
+ }
+ enemyEasyAI(){
+  const p=this.players[1],hostile=this.cores.filter(c=>c.team===0).sort((a,b)=>b.x-a.x);
+  const c=hostile.find(c=>c.x>5);let target={x:10,y:4};
+  if(c){const planned=this.plannedDir(c),[dx,dy]=DIRS[planned??c.dir];const x=c.x+dx,y=c.y+dy;target=this.open(x,y,true)?{x,y}:{x:c.x,y:c.y};}
+  if(p.energy>0&&c&&dist(p,target)<=2&&this.aiPlaceAt(target.x,target.y))return;
+  const route=this.path(p.x,p.y,target.x,target.y,true);
+  if(route?.length)this.move(1,route[0]);
+  else if(!c){const item=this.items.find(i=>dist(i,p)<5);if(item){const r=this.path(p.x,p.y,item.x,item.y,true);if(r?.length)this.move(1,r[0]);}}
+ }
  enemyAI(){
-  let p=this.players[1];if(this.mode!=='ai')return;
-  let hostile=this.cores.filter(c=>c.team===0).sort((a,b)=>b.x-a.x);
-  if(hostile.length&&p.pulse<=0&&this.difficulty.react<0.6&&hostile.some(c=>dist(c,p)<=2)){this.pulse(1);return}
-  let c=hostile.find(c=>c.x>5);let target;
-  if(c){const planned=this.plannedDir(c);let [dx,dy]=DIRS[planned??c.dir];let x=c.x+dx,y=c.y+dy;if(!this.open(x,y,true)){x=c.x;y=c.y;}target={x,y};}
-  else target={x:10,y:4};
-  if(p.energy>0&&c&&dist(p,target)<=2){let route=this.pathToBase(target.x,target.y,0);if(route?.length&&this.place(1,target.x,target.y,route[0]))return;}
-  const route=this.path(p.x,p.y,target.x,target.y,true);if(route?.length)this.move(1,route[0]);
-  else if(!c){const item=this.items.find(i=>dist(i,p)<5);if(item){let r=this.path(p.x,p.y,item.x,item.y,true);if(r?.length)this.move(1,r[0]);}}
+  if(this.mode!=='ai'||this.state!=='running')return;
+  const p=this.players[1],profile=this.difficulty,hard=profile.tactics===2;
+  if(profile.tactics===0){this.enemyEasyAI();return;}
+  const stance=this.aiStance(),hostile=this.aiThreats(stance);
+  const range=hard?p.ability.pulseRange:Math.min(2,p.ability.pulseRange);
+  const nearby=hostile.filter(c=>dist(c,p)<=range);
+  if(p.pulse<=0&&nearby.length&&(nearby.length>=2||nearby.some(c=>c.level>0||c.x>=10)||p.energy<=1||!hard)){
+   if(this.pulse(1))return;
+  }
+  const candidates=hostile.slice(0,hard?3:2);
+  let approach=null,best=-Infinity;
+  for(let rank=0;rank<candidates.length;rank++){
+   const tiles=this.aiForecast(candidates[rank],profile.horizon).filter(t=>t.team===0);
+   // Capture from a legal current or predicted tile, before moving.
+   for(const tile of tiles)if(dist(p,tile)<=2&&p.energy>0&&this.aiPlaceAt(tile.x,tile.y))return;
+   for(const tile of tiles){
+    const route=this.path(p.x,p.y,tile.x,tile.y,true);
+    if(!route?.length)continue;
+    const score=30-rank*10-Math.max(0,route.length-2)*3+tile.step;
+    if(score>best){best=score;approach=route;}
+   }
+  }
+  const urgent=nearby.some(c=>c.x>=10||c.level===2)||hostile.some(c=>c.x>=11);
+  // Take local items when not under immediate pressure; hard AI also overwrites enemy gates.
+  if(hard&&!urgent&&this.aiCounterGate())return;
+  if(!urgent&&(p.energy<=1||!approach)&&this.aiCollectItem(hard?6:4))return;
+  if(this.aiMoveRoute(approach))return;
+  if(this.aiCollectItem(hard?5:3))return;
+  const anchor=stance==='attack'?7:stance==='defend'?11:10;
+  for(const x of [anchor,10,11,9,8,12]){
+   const route=this.path(p.x,p.y,x,4,true);
+   if(route!==null){this.aiMoveRoute(route);return;}
+  }
  }
  step(dt){
   if(this.state!=='running')return;dt=Math.max(0,Math.min(dt,0.1));this.elapsed+=dt;this.time=Math.max(0,this.duration-this.elapsed);
