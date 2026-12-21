@@ -2,6 +2,7 @@ export const W=15,H=9;
 export const CASTLE_MAX_HP=1500;
 export const UPGRADE_THRESHOLD=50, SUPER_UPGRADE_THRESHOLD=100, CORE_DAMAGE=14, UPGRADED_DAMAGE=42, SUPER_UPGRADED_DAMAGE=70, CORE_LIFETIME=25;
 export const coreDamage=c=>c.level===2?SUPER_UPGRADED_DAMAGE:c.level===1?UPGRADED_DAMAGE:CORE_DAMAGE;
+export function coreTraffic(game){return {waiting:game.cores.filter(c=>(c.blockedTurns??0)>0).length,pending:game.spawnPending.filter(Boolean).length};}
 export const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
 export const DIR_NAMES=['위','오른쪽','아래','왼쪽'];
 export const teamColors=['#55e8e1','#ff8b68'];
@@ -34,7 +35,7 @@ export class Game {
   this.time=this.duration;this.elapsed=0;this.state='ready';this.winner=null;this.gates=new Map();this.cores=[];this.items=[];this.events=[];this.floating=[];
   this.hp=[CASTLE_MAX_HP,CASTLE_MAX_HP];this.shields=[0,0];this.stats=[{damage:0,captures:0,gates:0,items:0},{damage:0,captures:0,gates:0,items:0}];
   this.players=[this.makePlayer(0,opts.skin??0),this.makePlayer(1,opts.enemySkin??3)];
-  this.spawnClock=1.1;this.spawnIndex=[0,0];this.itemClock=8;this.aiClock=0;this.nextId=0;this.rng=opts.rng??Math.random;
+  this.spawnClock=1.1;this.spawnIndex=[0,0];this.spawnPending=[false,false];this.spawnSerial=[0,0];this.itemClock=8;this.aiClock=0;this.nextId=0;this.rng=opts.rng??Math.random;this.corePriority=opts.corePriority===0||opts.corePriority===1?opts.corePriority:Number(this.rng()>=0.5);
  }
  makePlayer(team,skin){const ability=getCharacterAbility(skin,this.characterAbilities);return {team,skin,ability,x:team===0?2:12,y:4,px:team===0?2:12,py:4,dir:team===0?1:3,energy:ability.maxEnergy,regen:0,cooldown:0,dash:0,pulse:0,shield:0,move:0,target:null};}
  isBase(x,y){return baseTeam(x,y)!==-1}
@@ -119,19 +120,44 @@ export class Game {
   }
   return true;
  }
+ coreOccupied(x,y,except=null){return this.cores.some(c=>c!==except&&!(c.life<=0)&&c.x===x&&c.y===y);}
  spawn(team) {
-  const lane=this.spawnIndex[team]++%SPAWN_ROWS.length,x=team===0?2:12,y=SPAWN_ROWS[lane],dir=team===0?1:3;
+  const x=team===0?2:12,dir=team===0?1:3,start=this.spawnIndex[team]%SPAWN_ROWS.length;
+  let lane=-1;
+  for(let i=0;i<SPAWN_ROWS.length;i++){const candidate=(start+i)%SPAWN_ROWS.length,yy=SPAWN_ROWS[candidate];if(this.open(x,yy,true)&&!this.coreOccupied(x,yy)){lane=candidate;this.spawnIndex[team]+=i+1;break;}}
+  if(lane<0)return false;
+  const y=SPAWN_ROWS[lane];
   // Centre, upper flank and lower flank in rotation. Choose an open waypoint for each map.
   let waypoint=null;if(lane){const row=lane===1?1:7;for(const a of [9,10,8,11,7,6]){
    const wx=team===0?a:W-1-a;if(this.open(wx,row,true)&&this.path(x,y,wx,row,true)){waypoint={x:wx,y:row};break;}
   }}
-  this.cores.push({id:++this.nextId,x,y,px:x,py:y,dir,team,life:CORE_LIFETIME,conversions:0,level:0,manual:0,waypoint,progress:0,wait:0.38});
+  this.cores.push({id:++this.nextId,bornTeam:team,serial:++this.spawnSerial[team],x,y,px:x,py:y,dir,team,life:CORE_LIFETIME,conversions:0,level:0,manual:0,waypoint,progress:0,wait:0.38,blockedTurns:0});
+  return true;
  }
  collect(p){const i=this.items.findIndex(i=>i.x===p.x&&i.y===p.y);if(i<0)return;const item=this.items.splice(i,1)[0];this.stats[p.team].items++;
   if(item.type==='battery')p.energy=p.ability.maxEnergy;else if(item.type==='repair')this.hp[p.team]=Math.min(CASTLE_MAX_HP,this.hp[p.team]+12);else this.shields[p.team]=Math.min(2,this.shields[p.team]+1);
   this.emit('item',p.x,p.y,p.team,{battery:'에너지 충전',repair:'기지 +12',shield:'실드 +1'}[item.type]);
  }
  spawnItem(){let x,y;for(let i=0;i<40;i++){x=3+Math.floor(this.rng()*9);y=1+Math.floor(this.rng()*7);if(this.open(x,y,true)&&!this.items.some(a=>a.x===x&&a.y===y)&&!this.players.some(p=>p.x===x&&p.y===y)){this.items.push({x,y,type:['battery','repair','shield'][Math.floor(this.rng()*3)],life:14});break;}}}
+ // DAY04 collision avoidance
+ detour(c){
+  const target=1-c.team,order=target===1?[1,0,2,3]:[3,0,2,1];
+  const canEnter=(x,y)=>this.open(x,y)&&(baseTeam(x,y)===target||(baseTeam(x,y)===-1&&!this.coreOccupied(x,y,c)));
+  const route=this.findPath(c.x,c.y,(x,y)=>baseTeam(x,y)===target,canEnter,order);
+  if(route?.length)return route[0];
+  let best=-1,bestLength=Infinity;
+  for(const d of order){const [dx,dy]=DIRS[d],x=c.x+dx,y=c.y+dy;if(!this.open(x,y,true)||this.coreOccupied(x,y,c))continue;const remaining=this.pathToBase(x,y,target);if(remaining&&remaining.length<bestLength){best=d;bestLength=remaining.length;}}
+  return best;
+ }
+ updateCores(dt){
+  for(const c of this.cores){c.life-=dt;c.wait-=dt;}
+  this.cores=this.cores.filter(c=>c.life>0);
+  const due=this.cores.filter(c=>c.wait<=0);
+  if(!due.length)return;
+  const priority=this.corePriority++%2;
+  due.sort((a,b)=>(b.blockedTurns??0)-(a.blockedTurns??0)||Number(b.team===priority)-Number(a.team===priority)||(a.serial??a.id??0)-(b.serial??b.id??0)||Number((b.bornTeam??b.team)===priority)-Number((a.bornTeam??a.team)===priority)||(a.id??0)-(b.id??0));
+  for(const c of due){c.wait+=0.38;if(!this.advance(c)){const i=this.cores.indexOf(c);if(i>=0)this.cores.splice(i,1);}}
+ }
  advance(c){
   const gate=this.gates.get(key(c.x,c.y));
   if(gate){this.capture(c,gate.team);c.dir=gate.dir;c.manual=1;c.waypoint=null;}
@@ -142,7 +168,15 @@ export class Game {
   // A guided bomb keeps its direction until another plate or an obstacle/border.
   let [dx,dy]=DIRS[c.dir],nx=c.x+dx,ny=c.y+dy;
   if(!this.open(nx,ny)){c.manual=0;c.waypoint=null;const route=this.pathToBase(c.x,c.y,1-c.team);if(!route?.length)return false;c.dir=route[0];[dx,dy]=DIRS[c.dir];nx=c.x+dx;ny=c.y+dy;}
-  c.px=c.x;c.py=c.y;c.x=nx;c.y=ny;
+  if(baseTeam(nx,ny)===-1&&this.coreOccupied(nx,ny,c)){
+   c.blockedTurns=(c.blockedTurns??0)+1;
+   c.px=c.x;c.py=c.y;
+   if(c.blockedTurns<2)return true;
+   const alternative=this.detour(c);if(alternative<0)return true;
+   c.dir=alternative;c.manual=0;c.waypoint=null;[dx,dy]=DIRS[c.dir];nx=c.x+dx;ny=c.y+dy;
+   if(!this.open(nx,ny)||baseTeam(nx,ny)===-1&&this.coreOccupied(nx,ny,c))return true;
+  }
+  c.blockedTurns=0;c.px=c.x;c.py=c.y;c.x=nx;c.y=ny;
   const victim=baseTeam(nx,ny);
   if(victim!==-1){if(victim!==c.team){if(this.shields[victim]>0){this.shields[victim]--;this.emit('shield',nx,ny,victim,'방어!')}else{const damage=Math.min(coreDamage(c),this.hp[victim]);this.hp[victim]-=damage;this.stats[c.team].damage+=damage;this.emit('hit',nx,ny,c.team,'−'+damage);}}else {this.hp[victim]=Math.min(CASTLE_MAX_HP,this.hp[victim]+5);this.emit('repair',nx,ny,victim,'+5');}return false;}
   return true;
@@ -166,10 +200,11 @@ export class Game {
   }
   for(const [k,g] of this.gates){g.life-=dt;if(g.life<=0)this.gates.delete(k)}
   for(const item of this.items)item.life-=dt;this.items=this.items.filter(i=>i.life>0);
-  this.spawnClock-=dt;if(this.spawnClock<=0){this.spawnClock+=3.5;this.spawn(0);this.spawn(1);}
+  this.spawnClock-=dt;if(this.spawnClock<=0){this.spawnClock+=3.5;this.spawnPending[0]=true;this.spawnPending[1]=true;}
+  for(let t=0;t<2;t++)if(this.spawnPending[t]&&this.spawn(t))this.spawnPending[t]=false;
   this.itemClock-=dt;if(this.itemClock<=0){this.itemClock+=9;this.spawnItem()}
   this.aiClock-=dt;if(this.aiClock<=0){this.aiClock=this.difficulty.rate;this.enemyAI()}
-  this.cores=this.cores.filter(c=>{c.life-=dt;c.wait-=dt;if(c.life<=0)return false;if(c.wait<=0){c.wait+=0.38;return this.advance(c)}return true;});
+  this.updateCores(dt);
   if(this.hp.some(x=>x<=0)||this.time<=0){this.winner=this.hp[0]===this.hp[1]?-1:this.hp[0]>this.hp[1]?0:1;this.state='ended';this.emit('finish',7,4,this.winner,'전투 종료');}
  }
 }
