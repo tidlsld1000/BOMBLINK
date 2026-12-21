@@ -79,7 +79,7 @@ const css=readFileSync(
 
 test('Release traffic dashboard identifiers',()=>{
 
-    assert.ok(html.includes('V0.1.6 · DAY 04'));
+    assert.match(html,/V0\.1\.\d+\s*·\s*DAY/);
 
     for(const id of [
         'trafficStatus',

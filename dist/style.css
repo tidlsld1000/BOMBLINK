@@ -55,3 +55,7 @@ footer{color:#536f7b;border-top-color:#b6cdd4}
 .arena-footer .traffic-status{display:flex;flex-wrap:wrap;gap:4px 9px;padding:3px 7px;background:#0d2029;border:1px solid #34505a;border-radius:5px;font-size:12px;color:#b8ced9}
 .traffic-status b{font-variant-numeric:tabular-nums;color:#e8fbff}.traffic-status.congested{border-color:#ffcf72;color:#ffcf72;background:#3b3222}.traffic-status.congested b{color:#ffe7ac}
 @media(max-width:600px){.arena-footer .traffic-status{font-size:11px;padding:2px 5px}}
+
+/* DAY 05 original snow bear models */
+.arena-footer .bear-legend{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;padding:2px 6px;background:#173a35;border:1px solid #688d7c;border-radius:6px}
+.bear-legend>div{display:flex;align-items:center;gap:3px}.bear-legend canvas{width:32px;height:32px;flex:none}.bear-legend span{font-size:11px;line-height:1.15;color:#edf7f1}.bear-legend b,.bear-legend small{display:block}.bear-legend small{font-size:10px;color:#c6ded7}

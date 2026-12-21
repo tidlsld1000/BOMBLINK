@@ -8,7 +8,7 @@
 <body>
 <header class="topbar">
  <a class="brand" href="./" aria-label="봄블링크 홈"><span class="brandmark"><i></i><i></i><i></i><i></i></span><span>BOMB<span class="lime">LINK</span><small>봄블링크</small></span></a>
- <div class="topmid"><span class="build">CHRISTMAS</span><span class="ver">V0.1.6 · DAY 04</span></div>
+ <div class="topmid"><span class="build">CHRISTMAS</span><span class="ver">V0.1.7 · DAY 05</span></div>
  <div class="topactions"><button id="sound" class="iconbtn" aria-label="소리 끄기" title="징글벨 배경음악 및 효과음 켜기/끄기">♪ <span>사운드</span></button><button id="help" class="iconbtn" title="게임 방법">? <span>도움말</span></button></div>
 </header>
 <main class="shell">
@@ -24,10 +24,10 @@
    <div class="arena-meta"><div><span class="statusdot"></span><b id="mapName">ORBIT DOCK</b><span id="mapKo">오비트 도크</span></div><div class="arena-actions"><button id="pause" disabled title="일시 정지">Ⅱ</button><button id="restart" title="경기 재설정">↻</button></div></div>
    <div class="canvaswrap"><canvas id="arena" width="900" height="540" aria-label="양쪽 2×3칸 성과 상하좌우 유도 발판이 있는 15×9 격자 전장"></canvas>
     <div id="overlay" class="overlay">
-     <div class="overlaycard"><div class="overlay-icon"><span>✦</span></div><span class="overlabel" id="overLabel">ARENA READY</span><h2 id="overTitle">전투 준비 완료</h2><p id="overDesc">같은 코어를 50회 전환하면 강화, 100회 전환하면 초강화됩니다.</p><button id="play" class="primary">▶ &nbsp; 전투 시작</button><button id="overSecondary" class="secondary hidden">설정으로 돌아가기</button></div>
+     <div class="overlaycard"><div class="overlay-icon"><span>✦</span></div><span class="overlabel" id="overLabel">ARENA READY</span><h2 id="overTitle">전투 준비 완료</h2><p id="overDesc">같은 곰돌이를 50회 전환하면 중형, 100회 전환하면 대형으로 변화합니다.</p><button id="play" class="primary">▶ &nbsp; 전투 시작</button><button id="overSecondary" class="secondary hidden">설정으로 돌아가기</button></div>
     </div>
    </div>
-   <div class="arena-footer"><div><span class="legend blueDot"></span> 아군 폭탄</div><div><span class="legend orangeDot"></span> 적군 폭탄</div><div><span class="legend gateDot">➜</span> 유도 발판</div><div><span class="legend itemDot">✦</span> 아이템</div><div class="core-status" id="coreStatus" title="현재 필드의 최다 전환 횟수와 단계별 강화 코어 수"><span>최다 전환 <b id="coreProgress">0 / 50</b></span><span class="upgrade-count">✦ 강화 <b id="upgradedCount">0개</b></span><span class="super-count">◆ 초강화 <b id="superCount">0개</b></span></div><div class="traffic-status" id="trafficStatus" title="폭탄 대기 및 생성 지점 혼잡"><span>이동 대기 <b id="waitingCoreCount">0개</b></span><span>생성 대기 <b id="pendingSpawnCount">0팀</b></span></div><span class="arena-hint" id="arenaHint">타일을 클릭해 이동</span></div>
+   <div class="arena-footer"><div><span class="legend blueDot"></span> 아군 곰돌이</div><div><span class="legend orangeDot"></span> 적군 곰돌이</div><div><span class="legend gateDot">➜</span> 유도 발판</div><div><span class="legend itemDot">✦</span> 아이템</div><div class="core-status" id="coreStatus" title="현재 필드의 최다 전환 횟수와 단계별 강화 코어 수"><span>최다 전환 <b id="coreProgress">0 / 50</b></span><span class="upgrade-count">✦ 중형 <b id="upgradedCount">0개</b></span><span class="super-count">◆ 대형 <b id="superCount">0개</b></span></div><div class="traffic-status" id="trafficStatus" title="폭탄 대기 및 생성 지점 혼잡"><span>이동 대기 <b id="waitingCoreCount">0개</b></span><span>생성 대기 <b id="pendingSpawnCount">0팀</b></span></div><div class="bear-legend" aria-label="곰돌이 강화 단계"><div><canvas width="52" height="52" data-bear-level="0" aria-hidden="true"></canvas><span><b>기본</b><small>피해 14</small></span></div><div><canvas width="52" height="52" data-bear-level="1" aria-hidden="true"></canvas><span><b>중형</b><small>피해 42</small></span></div><div><canvas width="52" height="52" data-bear-level="2" aria-hidden="true"></canvas><span><b>대형</b><small>피해 70</small></span></div></div><span class="arena-hint" id="arenaHint">타일을 클릭해 이동</span></div>
   </div>
   <div class="abilitybar">
    <div class="energy"><div><small>게이트 에너지</small><strong id="energyText">5 / 5</strong></div><div class="energycells" id="energyCells"><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -51,13 +51,13 @@
   <section class="panel feed"><div class="panelhead"><h2>전투 로그</h2><span>⌁</span></div><div id="feed"><p class="empty">전투 시작 후 기록됩니다.</p></div></section>
  </aside>
  </div>
- <footer><span>© BOMBLINK · Original game prototype</span><span>DAY 04 / 14 &nbsp; · &nbsp; 오프라인 AI 및 로컬 대전</span></footer>
+ <footer><span>© BOMBLINK · Original game prototype</span><span>DAY 05 / 14 &nbsp; · &nbsp; 오프라인 AI 및 로컬 대전</span></footer>
 </main>
 <dialog id="guide"><div class="dialoghead"><div><span class="eyebrow">HOW TO PLAY</span><h2>코어 전투 매뉴얼</h2></div><button id="closeGuide" class="iconbtn" aria-label="닫기">✕</button></div>
  <div class="guide-step"><span class="guide-icon" style="color:#55e8e1">◉</span><div><h3>코어를 전환하세요</h3><p>양쪽 성의 세 출구에서 폭탄이 생성되어 상단·중앙·하단 경로를 번갈아 이동합니다. 유도 발판에 닿은 폭탄은 설치한 팀의 것으로 전환되고 다음 발판, 벽 또는 전장 끝에 도달할 때까지 화살표 방향으로 이동합니다. 한 타일에는 폭탄 하나만 진입하며, 충돌 시 잠시 대기한 뒤 빈 경로로 우회합니다. 노란 점선과 일시정지 표시는 대기 중인 폭탄입니다.</p></div></div>
- <div class="guide-step"><span class="guide-icon" style="color:#ffe487">✦</span><div><h3>강화 코어를 만드세요</h3><p>한 코어의 소유 팀이 실제로 바뀔 때마다 전환 횟수가 1회 누적됩니다. 50회에 도달하면 금빛 강화 코어(피해 42), 누적 100회에 도달하면 보랏빛 초강화 코어(피해 70)로 진화합니다. 각 강화 시 남은 생존 시간이 최소 25초로 연장되고, 소유 팀이 바뀌어도 강화 단계는 유지됩니다.</p></div></div>
+ <div class="guide-step"><span class="guide-icon" style="color:#ffe487">✦</span><div><h3>강화 코어를 만드세요</h3><p>한 코어의 소유 팀이 실제로 바뀔 때마다 전환 횟수가 1회 누적됩니다. 50회에 도달하면 빨간 옷의 중형 곰돌이(피해 42), 누적 100회에 도달하면 보라색 옷의 대형 곰돌이(피해 70)로 진화합니다. 각 강화 시 남은 생존 시간이 최소 25초로 연장되고, 소유 팀이 바뀌어도 강화 단계는 유지됩니다.</p></div></div>
  <div class="guide-step"><span class="guide-icon" style="color:#d9ff73">➜</span><div><h3>경로를 설계하세요</h3><p>WASD 또는 방향키로 상하좌우 이동하고 Space를 누르면 바라보는 방향으로 발판이 설치됩니다. 내 발판 위에서 다시 누르면 방향이 시계방향으로 회전합니다(이동 불가 방향 제외). 아래 방향 버튼을 눌러 이동 없이 방향을 정할 수도 있습니다. 설치는 에너지 1칸, 기본 유지 시간 14초(모스는 17초)이며 회전은 무료입니다. 만료 직전 같은 방향으로 누르면 에너지 1칸으로 갱신됩니다.</p></div></div>
- <div class="guide-step"><span class="guide-icon" style="color:#ff8b68">▣</span><div><h3>상대 기지를 파괴하세요</h3><p>양쪽 성의 최대 체력은 각각 1,500입니다. 2×3칸 크기의 성은 어느 타일에서 접촉해도 공격됩니다. 적 성에 닿은 일반 폭탄은 14, 강화 코어는 42, 초강화 코어는 70의 피해를 줍니다. 자기 기지로 들어온 아군 폭탄은 5만큼 회복합니다. 체력이 0이 되거나 제한 시간에 내구도가 더 높으면 승리합니다.</p></div></div>
+ <div class="guide-step"><span class="guide-icon" style="color:#ff8b68">▣</span><div><h3>상대 기지를 파괴하세요</h3><p>양쪽 성의 최대 체력은 각각 1,500입니다. 2×3칸 크기의 성은 어느 타일에서 접촉해도 공격됩니다. 적 성에 닿은 노란 옷의 기본 곰돌이는 14, 빨간 옷의 중형 곰돌이는 42, 보라색 옷의 대형 곰돌이는 70의 피해를 줍니다. 자기 기지로 들어온 아군 폭탄은 5만큼 회복합니다. 체력이 0이 되거나 제한 시간에 내구도가 더 높으면 승리합니다.</p></div></div>
  <div class="guide-step"><span class="guide-icon" style="color:#f3d376">✦</span><div><h3>특수 기술과 아이템</h3><p>Shift로 대시, Q로 주변 적 코어를 즉시 전환합니다. 필드의 배터리, 수리, 실드 아이템을 수집해 전세를 바꾸세요. 화면의 기술 버튼도 사용할 수 있습니다. 로봇마다 고유 능력이 있으며, 전투 설정에서 아군·상대 로봇의 능력을 확인할 수 있습니다.</p></div></div>
  <button class="primary" id="guideDone">확인</button>
 </dialog>
