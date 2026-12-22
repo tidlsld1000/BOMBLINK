@@ -17,7 +17,9 @@ export function flightPoint(flight,f){
  const z=flight.z0+(flight.z1-flight.z0)*f;
  return {x,y:y0+(y1-y0)*f,z:.5+z*1.6+Math.sin(f*Math.PI)*.45};
 }
-export const blastSize=(p,time)=>p.fistUntil>time?Math.min(6,2+p.fistStacks):2;
+export const BASE_BLAST_SIZE=3,MAX_BLAST_SIZE=7,BASE_MOVE_SECONDS=.11;
+export const blastSize=(p,time)=>p.fistUntil>time?Math.min(MAX_BLAST_SIZE,BASE_BLAST_SIZE+p.fistStacks):BASE_BLAST_SIZE;
+export const waterLife=size=>WATER_LIFE+5*(Math.max(BASE_BLAST_SIZE,Math.min(MAX_BLAST_SIZE,size))-BASE_BLAST_SIZE);
 export const DIRECTIONS=[[0,-1],[1,0],[0,1],[-1,0]];
 export const GUARDIANS=[
  ['쥐','Rat'],['소','Ox'],['호랑이','Tiger'],['토끼','Rabbit'],['용','Dragon'],['뱀','Snake'],
@@ -146,7 +148,9 @@ export class ZodiacGame {
   p.dir=dir;const [dx,dy]=DIRECTIONS[dir],x=p.x+dx,y=p.y+dy;
   if(wall(x,y)||this.occupied(x,y,id)){p.moveCd=.1;return false;}
   const origin=visualPosition(p,this.elapsed);
-  p.x=x;p.y=y;p.moveCd=.22/(p.speedUntil>this.elapsed?1.2:1)/(p.slowUntil>this.elapsed ? .7 : 1);
+  const duration=BASE_MOVE_SECONDS/(p.speedUntil>this.elapsed?1.2:1)/(p.slowUntil>this.elapsed ? .7 : 1);
+  // Carry the frame remainder so held movement has the same speed at different refresh rates.
+  p.x=x;p.y=y;p.moveCd=Math.max(0,duration+(p.moveCarry??0));p.moveCarry=0;
   p.motion={x0:origin.x,y0:origin.y,x1:x,y1:y,at:this.elapsed,duration:p.moveCd};
   this.collect(p);return true;
  }
@@ -178,25 +182,17 @@ export class ZodiacGame {
  kick(id){return this.throwBall(id);}
  impact(shot,x,y){
   if(wall(x,y)||!Number.isInteger(shot.team)||!enemyTerritory(shot.team,x))return;
-  // Shift the square at edges and obstacles so every impact has its full area.
-  const size=Math.max(2,Math.min(6,Math.round(shot.size||2)));
-  let best=null,score=Infinity;
-  for(let top=0;top<=HEIGHT-size;top++)for(let left=0;left<=WIDTH-size;left++){
-   let valid=true;
-   for(let b=top;b<top+size&&valid;b++)for(let a=left;a<left+size;a++)
-    if(wall(a,b)||!enemyTerritory(shot.team,a)){valid=false;break;}
-   if(!valid)continue;
-   const cx=left+(size-1)/2,cy=top+(size-1)/2;
-   const nearestX=Math.max(left,Math.min(left+size-1,x)),nearestY=Math.max(top,Math.min(top+size-1,y));
-   const cost=((nearestX-x)**2+(nearestY-y)**2)*100+(cx-x)**2+(cy-y)**2;
-   if(cost<score){score=cost;best=[left,top];}
-  }
-  if(!best)return;
+  // Keep the splash centered on the impact. Water can pool under scenery,
+  // but solid obstacles remain impassable and do not conduct electricity.
+  const size=Math.max(BASE_BLAST_SIZE,Math.min(MAX_BLAST_SIZE,Math.round(shot.size||BASE_BLAST_SIZE)));
+  const minX=shot.team===0?13:0,maxX=shot.team===0?WIDTH-1:10;
+  const left=Math.max(minX,Math.min(maxX-size+1,x-Math.floor((size-1)/2)));
+  const top=Math.max(0,Math.min(HEIGHT-size,y-Math.floor((size-1)/2)));
   const cells=[];
-  for(let b=best[1];b<best[1]+size;b++)for(let a=best[0];a<best[0]+size;a++)cells.push([a,b]);
+  for(let b=top;b<top+size;b++)for(let a=left;a<left+size;a++)cells.push([a,b]);
   for(const [a,b] of cells){
    const k=key(a,b),old=this.water.get(k);
-   this.water.set(k,{x:a,y:b,expires:this.elapsed+WATER_LIFE,electricUntil:old?.electricUntil??0,electric:(old?.electricUntil??0)>this.elapsed});
+   this.water.set(k,{x:a,y:b,expires:Math.max(old?.expires??0,this.elapsed+waterLife(size)),electricUntil:old?.electricUntil??0,electric:(old?.electricUntil??0)>this.elapsed});
   }
   // New water touching a live electric tile inherits its remaining time.
   this.energize(cells,shot.charge?this.elapsed+ELECTRIC_LIFE:0);
@@ -209,7 +205,7 @@ export class ZodiacGame {
    const pending=[seed],component=[];let deadline=until;
    while(pending.length){
     const [x,y]=pending.pop(),k=key(x,y);if(seen.has(k))continue;seen.add(k);
-    const w=this.water.get(k);if(!w||w.expires<=this.elapsed)continue;
+    const w=this.water.get(k);if(!w||w.expires<=this.elapsed||wall(x,y))continue;
     component.push(w);deadline=Math.max(deadline,w.electricUntil??0);
     for(const n of neighbors(x,y))pending.push(n);
    }
@@ -266,7 +262,10 @@ export class ZodiacGame {
   while(remaining>1e-8&&this.state==='running'){
    const t=Math.min(.05,remaining);remaining-=t;this.elapsed=Math.min(DURATION,this.elapsed+t);
    for(const p of this.players){
-    p.moveCd=Math.max(0,p.moveCd-t);p.throwCd=Math.max(0,p.throwCd-t);
+    const previousMoveCd=p.moveCd;
+    p.moveCd=Math.max(0,previousMoveCd-t);
+    p.moveCarry=previousMoveCd>0&&previousMoveCd<=t?previousMoveCd-t:0;
+    p.throwCd=Math.max(0,p.throwCd-t);
     if(p.hp<=0)continue;
     this.collect(p);
     if(p.id===this.selected){

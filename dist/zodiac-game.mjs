@@ -1,7 +1,8 @@
-import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,castleArea,castleTile,teamThrowDirection,chargePower,key,visualPosition} from './zodiac-engine.mjs?v=037';
-import {createWaterTexture,drawWaterSurface} from './water-surface.mjs?v=037';
-import {drawArenaSanta,drawSupplyItem,drawBalloon,actionPhase,poseTransform,drawThrowGesture} from './zodiac-animation.mjs?v=037';
-import {OBSTACLES,drawObstacle,drawGlacierRow} from './glacier-arena.mjs?v=037';
+import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,castleArea,castleTile,teamThrowDirection,chargePower,key,visualPosition} from './zodiac-engine.mjs?v=038';
+import {createWaterTexture,drawWaterSurface} from './water-surface.mjs?v=038';
+import {drawArenaSanta,drawSupplyItem,drawBalloon,actionPhase,poseTransform,drawThrowGesture} from './zodiac-animation.mjs?v=038';
+import {OBSTACLES,drawObstacle,drawGlacierRow} from './glacier-arena.mjs?v=038';
+import {drawVillageBackdrop} from './village-scene.mjs?v=038';
 import {drawCastle3D} from './castle.mjs';
 import {drawVillageAccumulation,drawSceneSnowfall,ChristmasMusic} from './winter.mjs';
 const $=id=>document.getElementById(id);
@@ -30,7 +31,7 @@ function ground(){
   ellipse(c,a+9+n*2,b+12+(n*7)%26,5,1.2,'#c2d9e6');
 
  }
- for(let team=0;team<2;team++)drawCastle3D(c,castleArea(team),team,T,MAX_HP,MAX_HP);
+
 }
 function water(){
  drawWaterSurface(c,game.water,anim,waterTexture,waterPattern,T,reduced.matches);
@@ -148,6 +149,7 @@ const snowLayer=document.createElement('canvas');snowLayer.width=1200;snowLayer.
 function render(dt){
  c.drawImage(groundLayer,0,0);water();aimPreview();objects();
  const layers=[
+  ...[0,1].map(team=>({depth:9,draw:()=>drawCastle3D(c,castleArea(team),team,T,MAX_HP,MAX_HP)})),
   ...OBSTACLES.map(o=>({depth:o.y+o.h,draw:()=>drawObstacle(c,o,T)})),
   ...Array.from({length:HEIGHT},(_,row)=>({depth:row+1,draw:()=>drawGlacierRow(c,row,game.state==='ended'?DURATION:game.elapsed,T,reduced.matches)})),
   ...game.players.filter(p=>p.hp>0).map(p=>({depth:visualPosition(p,game.elapsed).y+.68,draw:()=>guardian(p,dt)}))
@@ -163,18 +165,10 @@ function scenery(){
  sky.setTransform(canvas.width/sceneUnits,0,0,canvas.height/440,0,0);
  const level=Math.floor(game.elapsed/DURATION*100);
  if(level!==snowStep){snowCtx.clearRect(0,0,1200,440);drawVillageAccumulation(snowCtx,level/100,1200,440,175);snowStep=level;}
- // Mirror adjacent landscape sections to fill wide screens without stretching houses.
+ // Draw the two-house village once. Snowfall alone repeats across wide screens.
  const origin=(sceneUnits-1200)/2,first=Math.floor(-origin/1200),last=Math.ceil((sceneUnits-origin)/1200);
- for(let i=first;i<last;i++){
-  sky.save();sky.translate(origin+i*1200,0);
-  if(Math.abs(i)%2){sky.translate(1200,0);sky.scale(-1,1);}
-  if(villageImage.complete&&villageImage.naturalWidth)sky.drawImage(villageImage,0,0,1200,440);
-  else{sky.fillStyle='#687fba';sky.fillRect(0,0,1200,440);}
-  sky.drawImage(snowLayer,0,0);
-  sky.restore();
- }
+ drawVillageBackdrop(sky,villageImage,sceneUnits,anim,reduced.matches);
  if(skyImage.complete&&skyImage.naturalWidth)sky.drawImage(skyImage,origin,0,1200,440);
-
  sceneSnowCtx.clearRect(0,0,1200,440);drawSceneSnowfall(sceneSnowCtx,anim,reduced.matches,1200,1112,'sky');
  for(let i=first;i<last;i++){
   sky.save();sky.translate(origin+i*1200,0);
@@ -204,7 +198,7 @@ function updateUI(){
  const chosen=game.players[game.selected];$('selectedInfo').textContent='선택 · '+chosen.name+(chosen.ammo?' · 물풍선 보유':' · 물풍선 없음')+(chosen.charged?' ⚡':'');
  const buffs=[];
  if(chosen.speedUntil>game.elapsed)buffs.push('속도 +20%');
- if(chosen.fistUntil>game.elapsed)buffs.push((2+chosen.fistStacks)+'×'+(2+chosen.fistStacks));
+ if(chosen.fistUntil>game.elapsed)buffs.push((3+chosen.fistStacks)+'×'+(3+chosen.fistStacks));
  if(chosen.doubleUntil>game.elapsed)buffs.push('2회 투척');
  if(chosen.reverseUntil>game.elapsed)buffs.push('방향 반전');
  if(chosen.slowUntil>game.elapsed)buffs.push('속도 -30%');

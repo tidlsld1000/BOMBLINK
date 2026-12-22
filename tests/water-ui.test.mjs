@@ -44,7 +44,7 @@ test('Water UI initializes, resizes and handles a held and released space key',a
   // The first deterministic supply is at (3,6), directly above the spawn.
   let t=16;
   listeners.keydown(event('ArrowUp'));
-  for(let i=0;i<3;i++){t+=50;frame(t);}
+  for(let i=0;i<1;i++){t+=50;frame(t);}
   listeners.keyup(event('ArrowUp'));
   for(let i=0;i<12;i++){t+=50;frame(t);}
   listeners.keydown(event('Space'));t+=50;frame(t);

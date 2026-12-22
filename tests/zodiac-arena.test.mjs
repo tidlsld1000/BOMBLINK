@@ -18,21 +18,21 @@ test('Lightning appears every six seconds and is collected on contact',()=>{
  assert.equal(p.charged,true);assert.equal(g.lightning.length,0);
  advance(g,6);assert.ok(g.lightning.length>=1);
 });
-test('A kicked balloon consumes charge and wets four tiles for fifteen seconds',()=>{
+test('A kicked balloon consumes charge and wets nine tiles for fifteen seconds',()=>{
  const g=fresh(),p=g.players[0];p.x=2;p.y=6;p.dir=1;p.charged=true;p.ammo=1;
  g.ai=()=>{};assert.ok(g.kick(0));assert.equal(p.charged,false);
- advance(g,1);assert.equal(g.water.size,4);
- for(const w of g.water.values()){assert.equal(w.electric,true);assert.ok(Math.abs(w.expires-g.elapsed-WATER_LIFE)<1);}
+ advance(g,1);assert.equal(g.water.size,9);
+ for(const w of g.water.values()){assert.equal(w.electric,!wall(w.x,w.y));assert.ok(Math.abs(w.expires-g.elapsed-WATER_LIFE)<1);}
  advance(g,15);assert.equal(g.water.size,0);
 });
 test('Electricity follows connected wet tiles and damages every team at 30 HP per second',()=>{
  const g=fresh();g.ai=()=>{};
- const p=g.players[0],q=g.players[6];p.x=4;p.y=5;q.x=5;q.y=5;
- for(const [x,y] of [[4,5],[5,5],[5,6],[8,5]])g.water.set(key(x,y),{x,y,expires:15,electric:false});
- g.energize([[4,5]]);
- assert.equal(g.water.get(key(5,6)).electric,true);assert.equal(g.water.get(key(8,5)).electric,false);
+ const p=g.players[0],q=g.players[6];p.x=3;p.y=5;q.x=4;q.y=5;
+ for(const [x,y] of [[3,5],[4,5],[4,6],[8,5]])g.water.set(key(x,y),{x,y,expires:15,electric:false});
+ g.energize([[3,5]]);
+ assert.equal(g.water.get(key(4,6)).electric,true);assert.equal(g.water.get(key(8,5)).electric,false);
  advance(g,1);assert.ok(Math.abs(p.hp-(700-ELECTRIC_DPS))<1e-6);assert.ok(Math.abs(q.hp-670)<1e-6);
- p.x=3;advance(g,1);assert.ok(Math.abs(p.hp-670)<1e-6);
+ p.x=2;advance(g,1);assert.ok(Math.abs(p.hp-670)<1e-6);
 });
 test('Snow ends at 90 seconds and the final snow line stays near the mountain foot',()=>{
  const g=fresh();g.ai=()=>{};advance(g,DURATION);

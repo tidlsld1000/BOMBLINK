@@ -6,30 +6,30 @@ const fresh=(random=()=>.4)=>{const g=new ZodiacGame({random});g.start();g.ai=()
 const advance=(g,s)=>{for(let i=0;i<Math.round(s/.05);i++)g.step(.05);};
 test('Every valid landing produces a complete enemy-side square at every size',()=>{
  const g=fresh();
- for(const team of [0,1])for(let size=2;size<=6;size++)for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
+ for(const team of [0,1])for(let size=3;size<=7;size++)for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
   if(wall(x,y)||!enemyTerritory(team,x))continue;
   g.water.clear();g.impact({team,size,charge:false},x,y);
   assert.equal(g.water.size,size*size);
   const cells=[...g.water.values()],xs=cells.map(c=>c.x),ys=cells.map(c=>c.y);
   assert.equal(Math.max(...xs)-Math.min(...xs)+1,size);
   assert.equal(Math.max(...ys)-Math.min(...ys)+1,size);
-  assert.ok(cells.every(c=>!wall(c.x,c.y)&&enemyTerritory(team,c.x)));
+  assert.ok(cells.every(c=>c.x>=0&&c.x<WIDTH&&c.y>=0&&c.y<HEIGHT&&enemyTerritory(team,c.x)));
  }
 });
-test('Fists stack up to six, refresh and expire; throws snapshot size',()=>{
+test('Fists stack up to seven, refresh and expire; throws snapshot size',()=>{
  const g=fresh(),p=g.players[0];
- for(let n=1;n<=6;n++){g.applyItem(p,'fist');assert.equal(blastSize(p,g.elapsed),Math.min(6,2+n));}
- p.ammo=1;assert.ok(g.throwBall(0));assert.equal(g.shots[0].size,6);
- advance(g,20.05);assert.equal(blastSize(p,g.elapsed),2);
- g.applyItem(p,'fist');assert.equal(blastSize(p,g.elapsed),3);
+ for(let n=1;n<=6;n++){g.applyItem(p,'fist');assert.equal(blastSize(p,g.elapsed),Math.min(7,3+n));}
+ p.ammo=1;assert.ok(g.throwBall(0));assert.equal(g.shots[0].size,7);
+ advance(g,20.05);assert.equal(blastSize(p,g.elapsed),3);
+ g.applyItem(p,'fist');assert.equal(blastSize(p,g.elapsed),4);
 });
 test('Shoes and blue capsules modify movement and expire',()=>{
  const g=fresh(),p=g.players[0];p.x=4;p.y=2;
- g.applyItem(p,'shoes');assert.ok(g.move(0,1));assert.ok(Math.abs(p.moveCd-.22/1.2)<1e-8);
+ g.applyItem(p,'shoes');assert.ok(g.move(0,1));assert.ok(Math.abs(p.moveCd-.11/1.2)<1e-8);
  g.applyItem(p,'blue');p.moveCd=0;const x=p.x;assert.ok(g.move(0,1));assert.equal(p.x,x-1);
  g.random=()=>.9;g.applyItem(p,'blue');p.moveCd=0;assert.ok(g.move(0,1));
- assert.ok(Math.abs(p.moveCd-.22/1.2/.7)<1e-8);
- advance(g,10.05);p.moveCd=0;assert.ok(g.move(0,1));assert.ok(Math.abs(p.moveCd-.22)<1e-8);
+ assert.ok(Math.abs(p.moveCd-.11/1.2/.7)<1e-8);
+ advance(g,10.05);p.moveCd=0;assert.ok(g.move(0,1));assert.ok(Math.abs(p.moveCd-.11)<1e-8);
 });
 test('Balloon buff grants two throws per supply for ten seconds',()=>{
  const g=fresh(),p=g.players[0];g.applyItem(p,'balloon');const supply=g.supplies.find(s=>s.team===0);p.x=supply.x;p.y=supply.y;
@@ -62,11 +62,11 @@ test('Movement interpolates at constant speed and turns from the current visual 
  const {visualPosition}=await import('../dist/zodiac-engine.mjs');
  const g=fresh(),p=g.players[0];p.x=4;p.y=2;
  assert.ok(g.move(0,1));assert.deepEqual(visualPosition(p,0),{x:4,y:2});
- const mid=visualPosition(p,.11);assert.ok(Math.abs(mid.x-4.5)<1e-8);
- assert.deepEqual(visualPosition(p,.22),{x:5,y:2});
+ const mid=visualPosition(p,.055);assert.ok(Math.abs(mid.x-4.5)<1e-8);
+ assert.deepEqual(visualPosition(p,.11),{x:5,y:2});
  advance(g,.25);assert.ok(g.move(0,2));
  assert.deepEqual(visualPosition(p,g.elapsed),{x:5,y:2});
- assert.ok(Math.abs(visualPosition(p,g.elapsed+.11).y-2.5)<1e-8);
+ assert.ok(Math.abs(visualPosition(p,g.elapsed+.055).y-2.5)<1e-8);
 });
 test('Each castle visits all six field regions before repeating and caps supplies',()=>{
  const g=fresh();g.ai=()=>{};g.supplies=[];g.supplyZones=[[],[]];
