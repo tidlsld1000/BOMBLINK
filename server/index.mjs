@@ -9,7 +9,7 @@ import {AccountStore,AccountError} from './accounts.mjs';
 const DIST=fileURLToPath(new URL('../dist/',import.meta.url));
 const assets=new Map([
  ['/','index.html'],['/index.html','index.html'],['/style.css','style.css'],
- ['/engine.mjs','engine.mjs'],['/game.mjs','game.mjs'],['/winter.mjs','winter.mjs'],['/bear.mjs','bear.mjs'],
+ ['/castle.mjs','castle.mjs'],['/engine.mjs','engine.mjs'],['/game.mjs','game.mjs'],['/winter.mjs','winter.mjs'],['/bear.mjs','bear.mjs'],
  ['/accounts.mjs','accounts.mjs'],['/touch-controls.mjs','touch-controls.mjs'],
  ['/audio-settings.mjs','audio-settings.mjs'],['/visual-effects.mjs','visual-effects.mjs'],
  ['/online-session.mjs','online-session.mjs'],['/online-lab.html','online-lab.html'],['/online-lab.mjs','online-lab.mjs'],['/online-lab.css','online-lab.css']

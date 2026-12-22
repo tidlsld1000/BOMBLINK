@@ -1,4 +1,5 @@
-import {drawWinterGround,drawWinterWalls,drawCastleSnow,drawSnowfall,drawFestiveFlight,ChristmasMusic} from './winter.mjs';
+import {drawCastle3D} from './castle.mjs';
+import {drawWinterGround,drawWinterWalls,drawSnowfall,drawFestiveFlight,ChristmasMusic} from './winter.mjs';
 import {Game,W,H,DIRS,teamColors,skins,maps,BASE_AREAS,DIR_NAMES,UPGRADE_THRESHOLD,SUPER_UPGRADE_THRESHOLD,CASTLE_MAX_HP,coreTraffic} from './engine.mjs';
 import {bearStyle,drawBearCore} from './bear.mjs';
 import {OnlineSession,OnlineView} from './online-session.mjs';
@@ -237,46 +238,7 @@ function drawMap(){
  for(let i=0;i<2;i++)drawBase(i);
 }
 function drawBase(team){
- const area=BASE_AREAS[team],x=area.x*T,y=area.y*T,w=area.w*T,h=area.h*T;
- const blue=team===0,col=teamColors[team],roof=blue?'#2366bf':'#218956',light=blue?'#69b8ff':'#72e4a0',dark=blue?'#163b76':'#155339';
- const gold='#f4c96e',stone='#e6d4a8',shade='#a68b63',ink='#514c40';
- const star=(sx,sy,r,fill=gold)=>{const pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.43:r;pts.push([sx+Math.cos(a)*rr,sy+Math.sin(a)*rr]);}poly(ctx,pts,fill,'#996526',.8);};
- const tower=(tx,ty,tw,th)=>{
-  const g=ctx.createLinearGradient(tx,0,tx+tw,0);g.addColorStop(0,shade);g.addColorStop(.25,'#f7e8c4');g.addColorStop(.75,stone);g.addColorStop(1,shade);
-  round(ctx,tx,ty,tw,th,5,g,ink,1);
-  for(let yy=ty+8;yy<ty+th-2;yy+=9){ctx.strokeStyle='#a18b6966';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(tx+2,yy);ctx.lineTo(tx+tw-2,yy);ctx.stroke();}
-  round(ctx,tx+tw*.39,ty+9,tw*.22,10,3,'#ffcf70','#98652c',.8);
-  poly(ctx,[[tx-3,ty+1],[tx+tw/2,ty-19],[tx+tw+3,ty+1]],roof,dark,1.3);
-  poly(ctx,[[tx-2,ty],[tx+tw/2,ty-19],[tx+tw*.42,ty]],light);
-  ctx.strokeStyle=gold;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(tx-3,ty+1);ctx.lineTo(tx+tw+3,ty+1);ctx.stroke();star(tx+tw/2,ty-20,4);
- };
- ctx.save();ctx.translate(x,y);
- ctx.shadowBlur=14;ctx.shadowColor=col+'66';round(ctx,2,3,w-4,h-6,12,dark,col,2);ctx.shadowBlur=0;
- const ground=ctx.createLinearGradient(0,0,w,h);ground.addColorStop(0,'#b8a17d');ground.addColorStop(.5,'#f0dfb7');ground.addColorStop(1,'#a48b62');
- round(ctx,8,9,w-16,h-18,9,ground,ink,1);
- // The central keep and its blue or green roof.
- round(ctx,22,44,76,103,5,stone,ink,1.5);
- for(let yy=54;yy<143;yy+=10){ctx.strokeStyle='#a68b6366';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(24,yy);ctx.lineTo(96,yy);ctx.stroke();}
- poly(ctx,[[18,47],[60,16],[102,47]],roof,dark,1.5);
- poly(ctx,[[20,46],[60,16],[49,46]],light);
- ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(19,47);ctx.lineTo(101,47);ctx.stroke();star(60,16,6);
- round(ctx,49,54,22,26,8,'#a98146',shade,1.4);round(ctx,53,57,14,19,6,'#ffdc82','#996b33',1);
- ctx.strokeStyle='#ae793a';ctx.beginPath();ctx.moveTo(60,58);ctx.lineTo(60,75);ctx.stroke();
- tower(11,43,22,55);tower(87,43,22,55);
- tower(11,119,22,38);tower(87,119,22,38);
- // Gold-edged pennants and an arched entrance.
- for(const bx of [35,77]){poly(ctx,[[bx,83],[bx+9,83],[bx+9,103],[bx+4.5,108],[bx,103]],roof,gold,1);star(bx+4.5,93,3);}
- round(ctx,44,102,32,40,10,shade,ink,1.5);round(ctx,49,107,22,35,8,dark,gold,1.4);
- ctx.strokeStyle=gold;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(60,110);ctx.lineTo(60,141);ctx.stroke();star(60,102,5);
- // Vines on the masonry.
- for(const vx of [34,83])for(let j=0;j<5;j++){const vy=115+j*5;circle(ctx,vx+Math.sin(j*2)*2,vy,2.4,'#4c985e');}
- // Three launch ports face the field.
- const edge=blue?w-7:7;
- for(let r=0;r<3;r++){const py=30+r*60;round(ctx,edge-4,py-9,8,18,3,dark,gold,1);circle(ctx,edge,py,2,light);}
- round(ctx,35,162,50,6,3,'#463d32',shade,1);if(game.hp[team]>0)round(ctx,36,163,48*game.hp[team]/CASTLE_MAX_HP,4,2,col);
- drawCastleSnow(ctx,0,0,w,previewTime);
- if(game.shields[team])round(ctx,3,3,w-6,h-6,12,null,'#b5edff',3);
- ctx.restore();
+ drawCastle3D(ctx,BASE_AREAS[team],team,T,game.hp[team],CASTLE_MAX_HP,Boolean(game.shields[team]));
 }
 function drawGate(g){const x=g.x*T+30,y=g.y*T+30,col=teamColors[g.team];ctx.save();ctx.globalAlpha=Math.min(1,g.life/1.4);round(ctx,x-25,y-25,50,50,6,'#122d34',col+'90',1.5);round(ctx,x-21,y-21,42,42,4,col+'23');ctx.shadowBlur=12;ctx.shadowColor=col+'aa';arrow(ctx,x,y,g.dir,col,18);ctx.shadowBlur=0;ctx.fillStyle=col;ctx.fillRect(x-18,y+21,36*Math.min(1,g.life/(game.state==='ready'?14:game.players[g.team].ability.gateLife)),2);ctx.restore();}
 function drawCore(c,preview=false){
