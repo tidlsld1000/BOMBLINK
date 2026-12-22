@@ -73,3 +73,7 @@ dialog{width:min(440px,92vw)}dialog p{margin:9px 0;font-size:.9rem}dialog::backd
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 
 .scene img[hidden]{display:none}
+
+.map-setting{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.8rem;font-weight:700}
+.map-setting select{font:inherit;color:#eaf5ff;background:#253a55;border:1px solid #49627e;border-radius:8px;padding:5px 8px}
+@media(max-width:760px){.map-setting{font-size:.7rem}.map-setting select{padding:4px}}

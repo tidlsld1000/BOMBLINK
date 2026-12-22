@@ -1,10 +1,11 @@
-import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,castleArea,castleTile,teamThrowDirection,chargePower,key,visualPosition} from './zodiac-engine.mjs?v=038';
+import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,gardenTile,castleArea,castleTile,teamThrowDirection,chargePower,key,visualPosition} from './zodiac-engine.mjs?v=040';
 import {createWaterTexture,drawWaterSurface} from './water-surface.mjs?v=038';
 import {drawArenaSanta,drawSupplyItem,drawBalloon,actionPhase,poseTransform,drawThrowGesture} from './zodiac-animation.mjs?v=038';
 import {OBSTACLES,drawObstacle,drawGlacierRow} from './glacier-arena.mjs?v=038';
 import {drawVillageBackdrop} from './village-scene.mjs?v=039';
 import {drawCastle3D} from './castle.mjs';
 import {drawVillageAccumulation,drawSceneSnowfall} from './winter.mjs';
+import {drawGardenBlock,drawGardenTree} from './garden-arena.mjs';
 import {createYouTubeMusic} from './youtube-music.mjs';
 const $=id=>document.getElementById(id);
 const game=new ZodiacGame(),field=$('field'),fieldContext=field.getContext('2d'),sky=$('villageSnow').getContext('2d');
@@ -24,12 +25,12 @@ function rounded(ctx,x,y,w,h,r,color){ctx.beginPath();ctx.roundRect(x,y,w,h,r);c
 function bolt(ctx,x,y,size,color){
  const s=size;polygon(ctx,[[x+s*.12,y-s],[x-s*.65,y+s*.12],[x-s*.08,y+s*.12],[x-s*.22,y+s],[x+s*.72,y-s*.18],[x+s*.12,y-s*.18]],color);
 }
-function ground(){
- c.fillStyle='#c6dce9';c.fillRect(0,0,WIDTH*T,HEIGHT*T);
+function ground(map='glacier'){
+ c.fillStyle=map==='garden'?'#d8ae79':'#c6dce9';c.fillRect(0,0,WIDTH*T,HEIGHT*T);
  for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
   const a=x*T,b=y*T,n=(x*17+y*31)%13;
-  rounded(c,a+1,b+1,T-2,T-2,4,(x+y)%2?'#e5f0f5':'#dcebf2');
-  ellipse(c,a+9+n*2,b+12+(n*7)%26,5,1.2,'#c2d9e6');
+  rounded(c,a+1,b+1,T-2,T-2,4,map==='garden'?((x+y)%2?'#e5bf8a':'#dfb681'):((x+y)%2?'#e5f0f5':'#dcebf2'));
+  ellipse(c,a+9+n*2,b+12+(n*7)%26,5,1.2,map==='garden'?'#cba16d':'#c2d9e6');
 
  }
 
@@ -147,12 +148,31 @@ const groundLayer=document.createElement('canvas');groundLayer.width=WIDTH*T;gro
 c=groundLayer.getContext('2d');ground();c=fieldContext;
 const sceneSnowLayer=document.createElement('canvas');sceneSnowLayer.width=1200;sceneSnowLayer.height=440;const sceneSnowCtx=sceneSnowLayer.getContext('2d');
 const snowLayer=document.createElement('canvas');snowLayer.width=1200;snowLayer.height=440;const snowCtx=snowLayer.getContext('2d');let snowStep=-1;
+let gardenRows=null;
+function gardenLayers(){
+ if(!gardenRows){
+  gardenRows=[];
+  for(let y=0;y<HEIGHT;y++){
+   const row=document.createElement('canvas');row.width=WIDTH*T;row.height=T;
+   const ctx=row.getContext('2d');
+   for(let x=0;x<WIDTH;x++){
+    const tile=gardenTile(x,y);
+    if(tile==='tree')drawGardenTree(ctx,x,0,T);
+    else if(tile==='block')drawGardenBlock(ctx,x,0,T);
+   }
+   gardenRows.push(row);
+  }
+ }
+ return gardenRows.map((row,y)=>({depth:y+1,draw:()=>c.drawImage(row,0,y*T)}));
+}
 function render(dt){
  c.drawImage(groundLayer,0,0);water();aimPreview();objects();
  const layers=[
   ...[0,1].map(team=>({depth:9,draw:()=>drawCastle3D(c,castleArea(team),team,T,MAX_HP,MAX_HP)})),
-  ...OBSTACLES.map(o=>({depth:o.y+o.h,draw:()=>drawObstacle(c,o,T)})),
-  ...Array.from({length:HEIGHT},(_,row)=>({depth:row+1,draw:()=>drawGlacierRow(c,row,game.state==='ended'?DURATION:game.elapsed,T,reduced.matches)})),
+  ...(game.map==='garden'?gardenLayers():[
+   ...OBSTACLES.map(o=>({depth:o.y+o.h,draw:()=>drawObstacle(c,o,T)})),
+   ...Array.from({length:HEIGHT},(_,row)=>({depth:row+1,draw:()=>drawGlacierRow(c,row,game.state==='ended'?DURATION:game.elapsed,T,reduced.matches)}))
+  ]),
   ...game.players.filter(p=>p.hp>0).map(p=>({depth:visualPosition(p,game.elapsed).y+.68,draw:()=>guardian(p,dt)}))
  ];
  layers.sort((a,b)=>a.depth-b.depth).forEach(layer=>layer.draw());
@@ -208,6 +228,7 @@ function updateUI(){
  if(chosen.slowUntil>game.elapsed)buffs.push('속도 -30%');
  if(buffs.length)$('selectedInfo').textContent+=' · '+buffs.join(' / ');
  const canChoose=['ready','ended'].includes(game.state);
+ $('arenaMap').disabled=!canChoose;$('arenaMap').value=game.map;
  for(const button of sizeButtons){
   button.disabled=!canChoose;button.setAttribute('aria-pressed',String(Number(button.dataset.teamSize)===game.teamSize));
  }
@@ -236,6 +257,11 @@ function updateUI(){
 }
 function reset(){cancelCharge();game.reset();keys.clear();touch.clear();updateUI();}
 function start(){if(game.state==='ended')reset();if(game.state==='ready')game.start();else if(game.state==='paused')game.pause();music.sync(game.state,sound);updateUI();}
+$('arenaMap').addEventListener('change',()=>{
+ if(!game.setMap($('arenaMap').value))return;
+ cancelCharge();keys.clear();touch.clear();
+ c=groundLayer.getContext('2d');ground(game.map);c=fieldContext;updateUI();
+});
 for(const button of sizeButtons)button.addEventListener('click',()=>{
  if(game.setTeamSize(Number(button.dataset.teamSize))){cancelCharge();keys.clear();touch.clear();updateUI();}
 });

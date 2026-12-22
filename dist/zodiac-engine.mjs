@@ -42,7 +42,18 @@ export const OBSTACLES=Object.freeze(halfObstacles.flatMap(o=>[Object.freeze({..
 export const obstacleAt=(x,y)=>OBSTACLES.find(o=>x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h);
 export const glacierStrength=time=>Math.max(0,Math.min(1,1-time/DURATION));
 export const glacierTile=(x,y)=>inside(x,y)&&(x===11||x===12);
-export const wall=(x,y,time=0)=>!inside(x,y)||castleTile(x,y)||!!obstacleAt(x,y)||(glacierTile(x,y)&&time<DURATION);
+export const ARENA_MAPS=Object.freeze(['glacier','garden']);
+// The garden has a permanent, two-tile-wide tree divider and raised yellow walls.
+const gardenHalf=new Set();
+for(let x=0;x<11;x++){gardenHalf.add(key(x,0));gardenHalf.add(key(x,13));}
+for(let y=1;y<13;y++)if(y<5||y>8)gardenHalf.add(key(0,y));
+for(const [x,y] of [[4,2],[5,2],[6,2],[6,3],[6,4],[8,4],[8,5],[8,6],[8,7],[9,8],[9,9],[9,10],[6,10],[6,11],[5,11],[4,11]])gardenHalf.add(key(x,y));
+export function gardenTile(x,y){
+ if(!inside(x,y))return null;
+ if(x===11||x===12)return 'tree';
+ return gardenHalf.has(key(x<11?x:WIDTH-1-x,y))?'block':null;
+}
+export const wall=(x,y,time=0,map='glacier')=>!inside(x,y)||castleTile(x,y)||(map==='garden'?!!gardenTile(x,y):!!obstacleAt(x,y)||(glacierTile(x,y)&&time<DURATION));
 
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 // Throws always travel toward the opposing side, independently of movement facing.
@@ -56,7 +67,9 @@ export function chargePower(seconds){
 const inThrowLine=(p,q)=>p.y===q.y&&enemyTerritory(p.team,q.x)&&(q.x-p.x)*(p.team===0?1:-1)>0;
 const neighbors=(x,y)=>DIRECTIONS.map(([dx,dy])=>[x+dx,y+dy]);
 export class ZodiacGame {
- constructor({random=Math.random,teamSize=1}={}){this.random=random;this.teamSize=this.validSize(teamSize);this.reset();}
+ constructor({random=Math.random,teamSize=1,map='glacier'}={}){this.random=random;this.teamSize=this.validSize(teamSize);this.map=ARENA_MAPS.includes(map)?map:'glacier';this.reset();}
+ isWall(x,y){return wall(x,y,this.elapsed,this.map);}
+ setMap(map){if(!ARENA_MAPS.includes(map)||!['ready','ended'].includes(this.state))return false;this.map=map;this.reset();return true;}
  validSize(n){return Number.isInteger(n)&&n>=1&&n<=6?n:1;}
  setTeamSize(n){if(this.state!=='ready'&&this.state!=='ended')return false;this.teamSize=this.validSize(n);this.reset();return true;}
  reset(){
@@ -91,7 +104,7 @@ export class ZodiacGame {
   const lo=[0,4,8][col],hi=[4,8,11][col];
   for(let y=row*7;y<(row+1)*7;y++)for(let localX=lo;localX<hi;localX++){
    const x=team?WIDTH-1-localX:localX;
-   if(!wall(x,y)&&!this.occupied(x,y,-1)&&!this.supplies.some(s=>s.x===x&&s.y===y)&&!this.items.some(i=>i.x===x&&i.y===y))
+   if(!this.isWall(x,y)&&!this.occupied(x,y,-1)&&!this.supplies.some(s=>s.x===x&&s.y===y)&&!this.items.some(i=>i.x===x&&i.y===y))
     candidates.push({x,y});
   }
   if(!candidates.length)return false;
@@ -138,7 +151,7 @@ export class ZodiacGame {
   for(const team of [0,1]){
    const spots=[];
    for(let y=1;y<HEIGHT-1;y++)for(let x=team?13:2;x<=(team?21:10);x++)
-    if(!wall(x,y)&&!this.occupied(x,y,-1)&&!this.items.some(i=>i.x===x&&i.y===y))spots.push({x,y});
+    if(!this.isWall(x,y)&&!this.occupied(x,y,-1)&&!this.items.some(i=>i.x===x&&i.y===y))spots.push({x,y});
    if(spots.length){const spot=pick(spots,this.random);this.items.push({...spot,team,type:pick(ITEM_TYPES,this.random),at:this.elapsed,from:flightPoint(this.flight,.5)});}
   }
  }
@@ -146,7 +159,7 @@ export class ZodiacGame {
   const p=this.players[id];if(this.state!=='running'||!p||p.hp<=0||p.moveCd>0||!DIRECTIONS[dir])return false;
   if(p.reverseUntil>this.elapsed)dir=(dir+2)%4;
   p.dir=dir;const [dx,dy]=DIRECTIONS[dir],x=p.x+dx,y=p.y+dy;
-  if(wall(x,y)||this.occupied(x,y,id)){p.moveCd=.1;return false;}
+  if(this.isWall(x,y)||this.occupied(x,y,id)){p.moveCd=.1;return false;}
   const origin=visualPosition(p,this.elapsed);
   const duration=BASE_MOVE_SECONDS/(p.speedUntil>this.elapsed?1.2:1)/(p.slowUntil>this.elapsed ? .7 : 1);
   // Carry the frame remainder so held movement has the same speed at different refresh rates.
@@ -157,14 +170,14 @@ export class ZodiacGame {
  spawnLightning(){
   const spots=[];
   for(let y=1;y<HEIGHT-1;y++)for(let x=1;x<WIDTH-1;x++)
-   if(!wall(x,y)&&!this.occupied(x,y,-1)&&!this.lightning.some(l=>l.x===x&&l.y===y))spots.push({x,y});
+   if(!this.isWall(x,y)&&!this.occupied(x,y,-1)&&!this.lightning.some(l=>l.x===x&&l.y===y))spots.push({x,y});
   if(spots.length){const s=spots[Math.min(spots.length-1,Math.floor(this.random()*spots.length))];this.lightning.push({...s,expires:this.elapsed+18});}
  }
  throwTargets(id){
   const p=this.players[id];if(!p||p.hp<=0)return [];
   const sign=p.team===0?1:-1,targets=[];
   for(let x=p.x+sign;inside(x,p.y);x+=sign){
-   if(enemyTerritory(p.team,x)&&!wall(x,p.y))targets.push({x,y:p.y,distance:Math.abs(x-p.x)});
+   if(enemyTerritory(p.team,x)&&!this.isWall(x,p.y))targets.push({x,y:p.y,distance:Math.abs(x-p.x)});
   }
   return targets;
  }
@@ -181,7 +194,7 @@ export class ZodiacGame {
  }
  kick(id){return this.throwBall(id);}
  impact(shot,x,y){
-  if(wall(x,y)||!Number.isInteger(shot.team)||!enemyTerritory(shot.team,x))return;
+  if(this.isWall(x,y)||!Number.isInteger(shot.team)||!enemyTerritory(shot.team,x))return;
   // Keep the splash centered on the impact. Water can pool under scenery,
   // but solid obstacles remain impassable and do not conduct electricity.
   const size=Math.max(BASE_BLAST_SIZE,Math.min(MAX_BLAST_SIZE,Math.round(shot.size||BASE_BLAST_SIZE)));
@@ -205,7 +218,7 @@ export class ZodiacGame {
    const pending=[seed],component=[];let deadline=until;
    while(pending.length){
     const [x,y]=pending.pop(),k=key(x,y);if(seen.has(k))continue;seen.add(k);
-    const w=this.water.get(k);if(!w||w.expires<=this.elapsed||wall(x,y))continue;
+    const w=this.water.get(k);if(!w||w.expires<=this.elapsed||this.isWall(x,y))continue;
     component.push(w);deadline=Math.max(deadline,w.electricUntil??0);
     for(const n of neighbors(x,y))pending.push(n);
    }
@@ -219,7 +232,7 @@ export class ZodiacGame {
    const n=queue[i];if(n.first!==null&&targets(n.x,n.y))return n.first;
    for(let d=0;d<4;d++){
     const [dx,dy]=DIRECTIONS[d],x=n.x+dx,y=n.y+dy,k=key(x,y);
-    if(seen.has(k)||wall(x,y)||this.occupied(x,y,p.id))continue;
+    if(seen.has(k)||this.isWall(x,y)||this.occupied(x,y,p.id))continue;
     seen.add(k);queue.push({x,y,first:n.first??d});
    }
   }
