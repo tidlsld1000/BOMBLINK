@@ -1,6 +1,7 @@
-import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,castleArea,castleTile,teamThrowDirection,chargePower,key,visualPosition} from './zodiac-engine.mjs?v=036';
-import {createWaterTexture,drawWaterSurface} from './water-surface.mjs?v=036';
-import {drawArenaSanta,drawSupplyItem,drawBalloon,actionPhase,poseTransform,drawThrowGesture} from './zodiac-animation.mjs?v=036';
+import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,castleArea,castleTile,teamThrowDirection,chargePower,key,visualPosition} from './zodiac-engine.mjs?v=037';
+import {createWaterTexture,drawWaterSurface} from './water-surface.mjs?v=037';
+import {drawArenaSanta,drawSupplyItem,drawBalloon,actionPhase,poseTransform,drawThrowGesture} from './zodiac-animation.mjs?v=037';
+import {OBSTACLES,drawObstacle,drawGlacierRow} from './glacier-arena.mjs?v=037';
 import {drawCastle3D} from './castle.mjs';
 import {drawVillageAccumulation,drawSceneSnowfall,ChristmasMusic} from './winter.mjs';
 const $=id=>document.getElementById(id);
@@ -27,12 +28,7 @@ function ground(){
   const a=x*T,b=y*T,n=(x*17+y*31)%13;
   rounded(c,a+1,b+1,T-2,T-2,4,(x+y)%2?'#e5f0f5':'#dcebf2');
   ellipse(c,a+9+n*2,b+12+(n*7)%26,5,1.2,'#c2d9e6');
-  if(wall(x,y)&&!castleTile(x,y)){
-   rounded(c,a+2,b+5,T-4,T-4,4,'#6e839b');
-   rounded(c,a+2,b-2,T-4,T-9,4,'#b5c8d8');
-   polygon(c,[[a+3,b+2],[a+12,b-1],[a+T-5,b-1],[a+T-5,b+6],[a+4,b+9]],'#eaf6ff');
-   c.strokeStyle='#8ca4b8';c.lineWidth=2;c.beginPath();c.moveTo(a+5,b+25);c.lineTo(a+T-5,b+25);c.stroke();
-  }
+
  }
  for(let team=0;team<2;team++)drawCastle3D(c,castleArea(team),team,T,MAX_HP,MAX_HP);
 }
@@ -151,7 +147,12 @@ const sceneSnowLayer=document.createElement('canvas');sceneSnowLayer.width=1200;
 const snowLayer=document.createElement('canvas');snowLayer.width=1200;snowLayer.height=440;const snowCtx=snowLayer.getContext('2d');let snowStep=-1;
 function render(dt){
  c.drawImage(groundLayer,0,0);water();aimPreview();objects();
- for(const p of game.players.filter(p=>p.hp>0).sort((a,b)=>a.y-b.y))guardian(p,dt);
+ const layers=[
+  ...OBSTACLES.map(o=>({depth:o.y+o.h,draw:()=>drawObstacle(c,o,T)})),
+  ...Array.from({length:HEIGHT},(_,row)=>({depth:row+1,draw:()=>drawGlacierRow(c,row,game.state==='ended'?DURATION:game.elapsed,T,reduced.matches)})),
+  ...game.players.filter(p=>p.hp>0).map(p=>({depth:visualPosition(p,game.elapsed).y+.68,draw:()=>guardian(p,dt)}))
+ ];
+ layers.sort((a,b)=>a.depth-b.depth).forEach(layer=>layer.draw());
  effects();
  drawArenaSanta(c,game.flight,game.elapsed,WIDTH*T,HEIGHT*T,reduced.matches);
  c.save();c.translate(0,-440);drawSceneSnowfall(c,anim,reduced.matches,1152,1112,'field');c.restore();

@@ -27,7 +27,21 @@ export const key=(x,y)=>x+','+y;
 export const inside=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT;
 export const castleArea=team=>({x:team?22:0,y:5,w:2,h:4});
 export const castleTile=(x,y)=>(x<=1||x>=22)&&y>=5&&y<=8;
-export const wall=(x,y)=>!inside(x,y)||castleTile(x,y)||((x===11||x===12)&&![3,10].includes(y));
+// Mirrored obstacles keep both teams' routes equally fair.
+const halfObstacles=[
+ {type:'tree',x:4,y:1,w:1,h:1},
+ {type:'house',x:7,y:2,w:2,h:2},
+ {type:'dol',x:5,y:6,w:1,h:1},
+ {type:'tree',x:8,y:7,w:1,h:1},
+ {type:'house',x:0,y:10,w:2,h:2},
+ {type:'dol',x:1,y:2,w:1,h:1}
+];
+export const OBSTACLES=Object.freeze(halfObstacles.flatMap(o=>[Object.freeze({...o}),Object.freeze({...o,x:WIDTH-o.x-o.w})]));
+export const obstacleAt=(x,y)=>OBSTACLES.find(o=>x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h);
+export const glacierStrength=time=>Math.max(0,Math.min(1,1-time/DURATION));
+export const glacierTile=(x,y)=>inside(x,y)&&(x===11||x===12);
+export const wall=(x,y,time=0)=>!inside(x,y)||castleTile(x,y)||!!obstacleAt(x,y)||(glacierTile(x,y)&&time<DURATION);
+
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 // Throws always travel toward the opposing side, independently of movement facing.
 export const teamThrowDirection=team=>team===0?1:3;
@@ -72,7 +86,9 @@ export class ZodiacGame {
   }
   const zone=this.supplyZones[team].shift(),col=zone%3,row=Math.floor(zone/3);
   const candidates=[];
-  for(let y=row*7;y<(row+1)*7;y++)for(let x=col*8;x<(col+1)*8;x++){
+  const lo=[0,4,8][col],hi=[4,8,11][col];
+  for(let y=row*7;y<(row+1)*7;y++)for(let localX=lo;localX<hi;localX++){
+   const x=team?WIDTH-1-localX:localX;
    if(!wall(x,y)&&!this.occupied(x,y,-1)&&!this.supplies.some(s=>s.x===x&&s.y===y)&&!this.items.some(i=>i.x===x&&i.y===y))
     candidates.push({x,y});
   }

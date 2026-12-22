@@ -73,7 +73,7 @@ test('Each castle visits all six field regions before repeating and caps supplie
  const zones=[new Set(),new Set()];
  for(let i=0;i<6;i++)for(const team of [0,1]){
   assert.ok(g.spawnSupply(team));const s=g.supplies.at(-1);
-  zones[team].add(Math.floor(s.x/8)+3*Math.floor(s.y/7));
+  const local=team?23-s.x:s.x;zones[team].add((local<4?0:local<8?1:2)+3*Math.floor(s.y/7));
  }
  assert.deepEqual(zones.map(s=>s.size),[6,6]);
  for(let i=0;i<12;i++)g.spawnSupply(0);

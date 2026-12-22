@@ -41,13 +41,12 @@ test('Water UI initializes, resizes and handles a held and released space key',a
   sizes[1].click();assert.equal(sizes[1]['aria-pressed'],'true');sizes[0].click();
   elements.get('start').onclick();
   const event=code=>({code,target:new Element(),repeat:false,preventDefault(){}});
-  // The first deterministic supply is at (7,6).
+  // The first deterministic supply is at (3,6), directly above the spawn.
   let t=16;
-  listeners.keydown(event('ArrowRight'));
-  for(let i=0;i<18;i++){t+=50;frame(t);}
-  listeners.keyup(event('ArrowRight'));listeners.keydown(event('ArrowUp'));
-  for(let i=0;i<4;i++){t+=50;frame(t);}
+  listeners.keydown(event('ArrowUp'));
+  for(let i=0;i<3;i++){t+=50;frame(t);}
   listeners.keyup(event('ArrowUp'));
+  for(let i=0;i<12;i++){t+=50;frame(t);}
   listeners.keydown(event('Space'));t+=50;frame(t);
   assert.match(elements.get('powerText').textContent,/놓으면/);
   listeners.keyup(event('Space'));t+=50;frame(t);

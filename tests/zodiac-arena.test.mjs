@@ -9,7 +9,7 @@ const advance=(g,s,control={})=>{for(let i=0;i<Math.round(s/.05);i++)g.step(.05,
 test('Twelve guardians start with 700 HP in two teams of six',()=>{
  const g=fresh();assert.equal(GUARDIANS.length,12);
  assert.deepEqual(g.totals(),[4200,4200]);assert.ok(g.players.every(p=>p.hp===MAX_HP&&!wall(p.x,p.y)));
- assert.ok(wall(11,5)&&wall(12,5));assert.ok(!wall(11,3)&&!wall(12,3));
+ assert.ok(wall(11,5)&&wall(12,5));assert.ok(wall(11,3)&&wall(12,3));
 });
 test('Lightning appears every six seconds and is collected on contact',()=>{
  const g=fresh();advance(g,5.95);assert.equal(g.lightning.length,0);
@@ -78,10 +78,10 @@ test('Electricity lasts five seconds and newly connected water inherits the rema
 });
 test('Balloon impact produces splash or shock events on an opponent tile',()=>{
  const g=new ZodiacGame();g.start();g.ai=()=>{};const p=g.players[0],enemy=g.players[6];
- p.x=5;p.y=3;p.dir=1;p.ammo=1;p.charged=true;enemy.x=15;enemy.y=3;
+ p.x=5;p.y=0;p.dir=1;p.ammo=1;p.charged=true;enemy.x=15;enemy.y=0;
  assert.ok(g.throwBall(0,.2));advance(g,.7);
- assert.ok(g.events.some(e=>e.type==='shock'&&e.x===15&&e.y===3));
- assert.equal(g.water.get(key(15,3)).electric,true);
+ assert.ok(g.events.some(e=>e.type==='shock'&&e.x===15&&e.y===0));
+ assert.equal(g.water.get(key(15,0)).electric,true);
 });
 test('Both teams throw only horizontally toward the opposite side regardless of facing',()=>{
  const g=new ZodiacGame();g.start();g.ai=()=>{};
