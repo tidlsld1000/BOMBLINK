@@ -135,6 +135,6 @@ test('Two authenticated WebSockets persist server-confirmed result and expose on
 });
 test('Account UI controls, no password persistence in browser storage, database ignored',()=>{
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8'),ui=readFileSync(new URL('../dist/accounts.mjs',import.meta.url),'utf8');
- assert.ok(html.includes('V0.2.2 · DAY 11'));for(const id of ['accountDialog','accountForm','accountNickname','accountPassword','accountLogin','accountRegister','accountLogout','accountRanking'])assert.equal(html.split('id="'+id+'"').length-1,1);
+ assert.match(html,/V0\.2\.\d+ · DAY \d+/);for(const id of ['accountDialog','accountForm','accountNickname','accountPassword','accountLogin','accountRegister','accountLogout','accountRanking'])assert.equal(html.split('id="'+id+'"').length-1,1);
  assert.ok(!ui.includes('localStorage'));assert.ok(!ui.includes('sessionStorage'));assert.ok(readFileSync(new URL('../.gitignore',import.meta.url),'utf8').includes('/data/'));
 });

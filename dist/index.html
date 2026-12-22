@@ -8,7 +8,7 @@
 <body>
 <header class="topbar">
  <a class="brand" href="./" aria-label="봄블링크 홈"><span class="brandmark"><i></i><i></i><i></i><i></i></span><span>BOMB<span class="lime">LINK</span><small>봄블링크</small></span></a>
- <div class="topmid"><span class="build">CHRISTMAS</span><span class="ver">V0.2.2 · DAY 11</span></div>
+ <div class="topmid"><span class="build">CHRISTMAS</span><span class="ver">V0.2.3 · DAY 12</span></div>
  <div class="topactions"><button id="accountOpen" class="iconbtn">계정 · 랭킹</button><button id="sound" class="iconbtn" aria-label="소리 끄기" title="징글벨 배경음악 및 효과음 켜기/끄기">♪ <span>사운드</span></button><button id="help" class="iconbtn" title="게임 방법">? <span>도움말</span></button></div>
 </header>
 <main class="shell">
@@ -36,7 +36,7 @@
    <button class="ability" id="pulse"><kbd>Q</kbd><span><b>전환 펄스</b><small id="pulseTime">사용 가능</small></span></button>
   </div>
   <div class="aimbar" aria-label="유도 발판 방향 설정"><span><b>발판 방향</b><small>방향 선택 후 Space · 다시 누르면 회전</small></span><div class="aim-options"><button data-aim="0" aria-label="위 방향 선택">↑</button><button data-aim="1" aria-label="오른쪽 방향 선택" class="selected">→</button><button data-aim="2" aria-label="아래 방향 선택">↓</button><button data-aim="3" aria-label="왼쪽 방향 선택">←</button></div></div>
-  <div class="touch" aria-label="터치 조작"><div class="dpad"><button data-dir="0" aria-label="위로">▲</button><div><button data-dir="3" aria-label="왼쪽">◀</button><button data-dir="2" aria-label="아래">▼</button><button data-dir="1" aria-label="오른쪽">▶</button></div></div><span>방향 버튼으로 이동 및 게이트 방향 조정</span></div>
+  <div class="touch" aria-label="터치 조작"><div class="dpad"><button data-dir="0" aria-label="위로">▲</button><div><button data-dir="3" aria-label="왼쪽">◀</button><button data-dir="2" aria-label="아래">▼</button><button data-dir="1" aria-label="오른쪽">▶</button></div></div><span>방향 버튼을 길게 눌러 이동<br>기술 버튼으로 발판·대시·펄스 사용</span></div>
  </section>
  <aside class="sidebar">
   <section id="onlinePanel" class="panel online-panel hidden" aria-label="온라인 방">
@@ -67,11 +67,17 @@
 <label for="enemySkin">상대 로봇 (AI / 2P)</label><div class="selectwrap"><select id="enemySkin"></select></div><div id="enemyPassive" class="passive-detail" aria-live="polite"></div>
    <div class="settingnote" id="settingNote">경기 시작 전에 설정을 변경할 수 있습니다.</div>
   </section>
+  <section class="panel sound-settings"><details><summary>사운드 설정</summary>
+   <label for="musicVolume">배경 음악 <output id="musicVolumeValue" for="musicVolume">100%</output></label>
+   <input id="musicVolume" type="range" min="0" max="100" step="5" value="100">
+   <label for="effectsVolume">효과음 <output id="effectsVolumeValue" for="effectsVolume">100%</output></label>
+   <input id="effectsVolume" type="range" min="0" max="100" step="5" value="100">
+  </details></section>
   <section class="panel controls"><div class="panelhead"><h2>조작 방법</h2><span>⌨</span></div><div class="controlrow"><span>상하좌우 이동</span><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div></div><div class="controlrow"><span>발판 설치 / 회전</span><kbd>SPACE</kbd></div><div class="controlrow"><span>대시 / 펄스</span><div><kbd>SHIFT</kbd><kbd>Q</kbd></div></div><div class="controlrow" id="pauseHelp"><span>일시 정지</span><kbd>P</kbd></div><details id="localHelp"><summary>로컬 2P 조작</summary><p>1P: WASD / Space / Shift / Q<br>2P: 방향키 / Enter / M / N</p></details></section>
   <section class="panel feed"><div class="panelhead"><h2>전투 로그</h2><span>⌁</span></div><div id="feed"><p class="empty">전투 시작 후 기록됩니다.</p></div></section>
  </aside>
  </div>
- <footer><span>© BOMBLINK · Original game prototype</span><span>DAY 09 / 14 &nbsp; · &nbsp; AI · 로컬 · 온라인 대전</span></footer>
+ <footer><span>© BOMBLINK · Original game prototype</span><span>DAY 12 / 14 &nbsp; · &nbsp; AI · 로컬 · 온라인 대전</span></footer>
 </main>
 <dialog id="guide"><div class="dialoghead"><div><span class="eyebrow">HOW TO PLAY</span><h2>코어 전투 매뉴얼</h2></div><button id="closeGuide" class="iconbtn" aria-label="닫기">✕</button></div>
  <div class="guide-step"><span class="guide-icon" style="color:#55e8e1">◉</span><div><h3>코어를 전환하세요</h3><p>양쪽 성의 세 출구에서 폭탄이 생성되어 상단·중앙·하단 경로를 번갈아 이동합니다. 유도 발판에 닿은 폭탄은 설치한 팀의 것으로 전환되고 다음 발판, 벽 또는 전장 끝에 도달할 때까지 화살표 방향으로 이동합니다. 한 타일에는 폭탄 하나만 진입하며, 충돌 시 잠시 대기한 뒤 빈 경로로 우회합니다. 노란 점선과 일시정지 표시는 대기 중인 폭탄입니다.</p></div></div>

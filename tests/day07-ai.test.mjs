@@ -96,5 +96,6 @@ test('AI does not act in local, practice, paused or ended games',()=>{
 });
 test('AI difficulty labels and Day07 release visible',()=>{
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
- for(const s of ['V0.2.2 · DAY 11','쉬움 · 기본 추적','보통 · 예측 방어','어려움 · 전술 AI'])assert.ok(html.includes(s));
+ assert.match(html,/V0\.2\.\d+ · DAY \d+/);
+ for(const s of ['쉬움 · 기본 추적','보통 · 예측 방어','어려움 · 전술 AI'])assert.ok(html.includes(s));
 });

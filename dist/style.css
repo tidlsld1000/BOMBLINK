@@ -90,3 +90,32 @@ footer{color:#536f7b;border-top-color:#b6cdd4}
 .account-dialog th,.account-dialog td{padding:9px 5px;border-bottom:1px solid #36505b;white-space:nowrap}
 .account-dialog thead{background:#264953;color:#dff0f2}
 #onlineAccountStatus{color:#d8e9b3;font-weight:700}
+
+/* DAY 12: controls remain usable on narrow and touch-first screens. */
+@media (pointer:coarse){
+ .touch{display:flex}
+ .dpad button,.aim-options button,.ability{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+ .dpad button{touch-action:none}
+}
+@media (max-width:480px){
+ .topbar{height:auto;min-height:61px;flex-wrap:wrap;padding:8px 12px;gap:8px}
+ .topactions{gap:5px}.topactions .iconbtn{min-height:40px;padding:7px 8px;font-size:12px}
+ .intro{gap:8px}.intro h1{font-size:clamp(18px,5vw,24px);line-height:1.25}
+ .abilitybar{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .abilitybar .energy{grid-column:1/-1;padding:8px 10px}
+ .ability{min-height:58px;justify-content:center;padding:6px 4px;gap:4px}
+ .ability kbd{display:none}.ability b{white-space:normal;font-size:11px;line-height:1.25}.ability small{font-size:10px}
+ .aimbar{flex-wrap:wrap;gap:8px}.aim-options button{min-width:44px;min-height:44px}
+ .touch{justify-content:space-around;padding:8px;margin-top:8px}.dpad button{width:48px;height:48px;margin:2px}
+ .touch span{max-width:145px;line-height:1.5}
+ .arena-footer .bear-legend{gap:4px}.arena-footer .bear-legend canvas{width:24px;height:24px}
+}
+@media (prefers-reduced-motion:reduce){.hp>div{transition:none}}
+
+/* DAY 12: audio levels and clear focus for touch and keyboard users. */
+.sound-settings details{margin:0;font-size:14px;color:#eef8f2}
+.sound-settings summary{font-weight:700;min-height:28px}
+.sound-settings label{display:flex;justify-content:space-between;gap:10px;margin:10px 0 3px;color:#d6e8df;font-size:13px}
+.sound-settings output{font-variant-numeric:tabular-nums;color:#ffe29b}
+.sound-settings input[type=range]{width:100%;min-height:30px;accent-color:#ffd68b;cursor:pointer}
+.sound-settings input:focus-visible,.sound-settings summary:focus-visible{outline:2px solid #ffe29b;outline-offset:3px}

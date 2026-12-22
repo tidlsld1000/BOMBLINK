@@ -172,7 +172,7 @@ export function drawFestiveFlight(c,t,reduced=false){
  c.save();c.translate(x,y);c.scale(.78,.78);
  c.globalAlpha=.9;
  // Reins and the magical trail are behind the silhouettes.
- for(let i=0;i<10;i++){const a=hash(i+10),xx=-105-i*9,yy=9+Math.sin(t*2+i)*9;star(c,xx,yy,1.8+a*2.3,i%2?'#e0ad59':'#ffffff')}
+ for(let i=0;i<10;i++){const a=hash(i+10),xx=-105-i*9,yy=9+Math.sin((reduced?0:t)*2+i)*9;star(c,xx,yy,1.8+a*2.3,i%2?'#e0ad59':'#ffffff')}
  c.save();c.translate(-25,0);santa(c);c.restore();
  c.save();c.translate(105,-8);deer(c,reduced?0:t*8);c.restore();
  c.beginPath();c.moveTo(14,-19);c.quadraticCurveTo(50,-2,119,-11);c.lineWidth=1.5;c.strokeStyle='#995b49';c.stroke();
@@ -189,10 +189,11 @@ export const JINGLE_MELODY=Object.freeze([...verseStart,...middle,...verseStart,
 const BEAT=60/112;
 const hz=m=>440*2**((m-69)/12);
 export class ChristmasMusic {
- constructor(){this.context=null;this.bus=null;this.active=false;this.index=0;this.next=0;this.voices=new Set()}
+ constructor(){this.context=null;this.bus=null;this.active=false;this.index=0;this.next=0;this.voices=new Set();this.volume=1}
+ setVolume(value){this.volume=Number.isFinite(value)?Math.max(0,Math.min(1,value)):1;if(this.bus)this.bus.gain.value=.24*this.volume;}
  start(context){
   if(!context||context.state!=='running'||this.active&&this.context===context)return;
-  this.stop();this.context=context;this.bus=context.createGain();this.bus.gain.value=.24;this.bus.connect(context.destination);
+  this.stop();this.context=context;this.bus=context.createGain();this.bus.gain.value=.24*this.volume;this.bus.connect(context.destination);
   this.active=true;this.index=0;this.next=context.currentTime+.045;
  }
  stop(){
