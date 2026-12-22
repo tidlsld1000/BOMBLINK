@@ -1,5 +1,5 @@
 import {drawFestivalWalls} from './festival.mjs';
-import {drawCastle3D} from './castle.mjs?v=044';
+import {drawCastle3D} from './castle.mjs?v=047';
 import {drawWinterGround,drawWinterWalls,drawSnowfall,drawSceneSnowfall,drawVillageAccumulation,drawFestiveFlight} from './winter.mjs';
 import {Game,MATCH_DURATION,coreStepTime,DIRS,teamColors,skins,maps,FESTIVAL_MAP,arenaSize,baseAreasFor,DIR_NAMES,UPGRADE_THRESHOLD,SUPER_UPGRADE_THRESHOLD,CASTLE_MAX_HP,coreTraffic} from './engine.mjs';
 import {animalStyle,drawAnimalCore} from './animals.mjs';

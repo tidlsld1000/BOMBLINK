@@ -1,3 +1,4 @@
+import {drawHouseCastle} from './house-castle.mjs?v=047';
 // Projected 3D castle geometry. Coordinates are independent of the game grid.
 const TAU=Math.PI*2;
 const palettes=[
@@ -98,6 +99,7 @@ function banner(c,x,y,z,p){
  line(c,[[x,y-4,z+1],[x,y+4,z+1]],gold,1);
 }
 export function drawCastle3D(c,area,team,tile,hp,maxHp,shield=false){
+ if(drawHouseCastle(c,area,team,tile,hp,maxHp,shield))return;
  const x=area.x*tile,y=area.y*tile,w=area.w*tile,h=area.h*tile,p=palettes[team];
  c.save();c.translate(x,y);
  // Mirror the view so each entrance faces the centre of the field.

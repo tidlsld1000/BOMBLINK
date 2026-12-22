@@ -31,12 +31,10 @@ export const castleArea=team=>({x:team?22:0,y:5,w:2,h:4});
 export const castleTile=(x,y)=>(x<=1||x>=22)&&y>=5&&y<=8;
 // Mirrored obstacles keep both teams' routes equally fair.
 const halfObstacles=[
- {type:'tree',x:4,y:1,w:1,h:1},
+ {type:'christmas',x:4,y:1,w:1,h:1},
  {type:'house',x:7,y:2,w:2,h:2},
- {type:'dol',x:5,y:6,w:1,h:1},
- {type:'tree',x:8,y:7,w:1,h:1},
- {type:'house',x:0,y:10,w:2,h:2},
- {type:'dol',x:1,y:2,w:1,h:1}
+ {type:'santa',x:5,y:6,w:1,h:1},
+ {type:'house',x:0,y:10,w:2,h:2}
 ];
 export const OBSTACLES=Object.freeze(halfObstacles.flatMap(o=>[Object.freeze({...o}),Object.freeze({...o,x:WIDTH-o.x-o.w})]));
 export const obstacleAt=(x,y)=>OBSTACLES.find(o=>x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h);
@@ -51,6 +49,9 @@ for(const [x,y] of [[4,2],[5,2],[6,2],[6,3],[6,4],[8,4],[8,5],[8,6],[8,7],[9,8],
 export function gardenTile(x,y){
  if(!inside(x,y))return null;
  if(x===11||x===12)return 'tree';
+ const localX=x<11?x:WIDTH-1-x;
+ if(localX===4&&y===1)return 'christmas';
+ if(localX===5&&y===6)return 'santa';
  return gardenHalf.has(key(x<11?x:WIDTH-1-x,y))?'block':null;
 }
 export const wall=(x,y,time=0,map='glacier')=>!inside(x,y)||castleTile(x,y)||(map==='garden'?!!gardenTile(x,y):!!obstacleAt(x,y)||(glacierTile(x,y)&&time<DURATION));

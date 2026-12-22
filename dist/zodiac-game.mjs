@@ -1,9 +1,9 @@
-import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,gardenTile,castleArea,castleTile,teamThrowDirection,chargePower,key,visualPosition} from './zodiac-engine.mjs?v=042';
+import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,gardenTile,castleArea,castleTile,teamThrowDirection,chargePower,key,visualPosition} from './zodiac-engine.mjs?v=047';
 import {createWaterTexture,drawWaterSurface} from './water-surface.mjs?v=038';
 import {drawArenaSanta,drawSupplyItem,drawBalloon,actionPhase,poseTransform,drawThrowGesture} from './zodiac-animation.mjs?v=038';
-import {OBSTACLES,drawObstacle,drawGlacierRow} from './glacier-arena.mjs?v=038';
+import {OBSTACLES,drawObstacle,drawGlacierRow,drawFieldDecoration} from './glacier-arena.mjs?v=047';
 import {drawVillageBackdrop,createVillageLayout} from './village-scene.mjs?v=044';
-import {drawCastle3D} from './castle.mjs?v=044';
+import {drawCastle3D} from './castle.mjs?v=047';
 import {drawVillageAccumulation,drawSceneSnowfall} from './winter.mjs';
 import {drawGardenBlock,drawGardenTree} from './garden-arena.mjs';
 import {createWinterMusic} from './winter-groove.mjs';
@@ -26,14 +26,17 @@ function bolt(ctx,x,y,size,color){
  const s=size;polygon(ctx,[[x+s*.12,y-s],[x-s*.65,y+s*.12],[x-s*.08,y+s*.12],[x-s*.22,y+s],[x+s*.72,y-s*.18],[x+s*.12,y-s*.18]],color);
 }
 function ground(map='glacier'){
- c.fillStyle=map==='garden'?'#d8ae79':'#c6dce9';c.fillRect(0,0,WIDTH*T,HEIGHT*T);
- for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
-  const a=x*T,b=y*T,n=(x*17+y*31)%13;
-  rounded(c,a+1,b+1,T-2,T-2,4,map==='garden'?((x+y)%2?'#e5bf8a':'#dfb681'):((x+y)%2?'#e5f0f5':'#dcebf2'));
-  ellipse(c,a+9+n*2,b+12+(n*7)%26,5,1.2,map==='garden'?'#cba16d':'#c2d9e6');
-
+ const w=WIDTH*T,h=HEIGHT*T,g=c.createLinearGradient(0,0,w*.28,h);
+ if(map==='garden'){g.addColorStop(0,'#e6c08a');g.addColorStop(1,'#d4aa72');}
+ else {g.addColorStop(0,'#e7f2f6');g.addColorStop(1,'#c9dfe9');}
+ c.fillStyle=g;c.fillRect(0,0,w,h);
+ // Scattered flecks have no tile edges or repeating rows.
+ let seed=613;
+ const random=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+ for(let i=0;i<220;i++){
+  const x=random()*w,y=random()*h,rx=1+random()*5,ry=.45+random()*1.1;
+  ellipse(c,x,y,rx,ry,map==='garden'?'#ad83554a':'#91b8c34d');
  }
-
 }
 function water(){
  drawWaterSurface(c,game.water,anim,waterTexture,waterPattern,T,reduced.matches);
@@ -165,6 +168,7 @@ function gardenLayers(){
     const tile=gardenTile(x,y);
     if(tile==='tree')drawGardenTree(ctx,x,0,T);
     else if(tile==='block')drawGardenBlock(ctx,x,0,T);
+    else if(tile==='christmas'||tile==='santa')drawFieldDecoration(ctx,tile,x,0,T);
    }
    gardenRows.push(row);
   }
@@ -172,9 +176,10 @@ function gardenLayers(){
  return gardenRows.map((row,y)=>({depth:y+1,draw:()=>c.drawImage(row,0,y*T)}));
 }
 function render(dt){
- c.drawImage(groundLayer,0,0);water();aimPreview();objects();
+ c.drawImage(groundLayer,0,0);
+ for(const team of [0,1])drawCastle3D(c,castleArea(team),team,T,MAX_HP,MAX_HP);
+ water();aimPreview();objects();
  const layers=[
-  ...[0,1].map(team=>({depth:9,draw:()=>drawCastle3D(c,castleArea(team),team,T,MAX_HP,MAX_HP)})),
   ...(game.map==='garden'?gardenLayers():[
    ...OBSTACLES.map(o=>({depth:o.y+o.h,draw:()=>drawObstacle(c,o,T)})),
    ...Array.from({length:HEIGHT},(_,row)=>({depth:row+1,draw:()=>drawGlacierRow(c,row,game.state==='ended'?DURATION:game.elapsed,T,reduced.matches)}))

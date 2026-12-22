@@ -11,6 +11,7 @@ const assets=new Map([
  ['/','index.html'],['/index.html','index.html'],['/classic.html','classic.html'],['/water.html','water.html'],['/mode-select.css','mode-select.css'],['/classic-preview.svg','classic-preview.svg'],['/style.css','style.css'],
  ['/village-scene.mjs','village-scene.mjs'],['/winter-festival-village.webp','winter-festival-village.webp'],['/garden-arena.mjs','garden-arena.mjs'],['/glacier-arena.mjs','glacier-arena.mjs'],['/zodiac-animation.mjs','zodiac-animation.mjs'],['/water-surface.mjs','water-surface.mjs'],['/zodiac.css','zodiac.css'],['/zodiac-game.mjs','zodiac-game.mjs'],['/zodiac-engine.mjs','zodiac-engine.mjs'],['/zodiac-guardians.webp','zodiac-guardians.webp'],
  ['/winter-glacier-village.webp','winter-glacier-village.webp'],['/winter-village.webp','winter-village.webp'],['/winter-sky.svg','winter-sky.svg'],
+ ['/house-castle.mjs','house-castle.mjs'],['/house-blue.webp','house-blue.webp'],['/house-green.webp','house-green.webp'],
  ['/festival.mjs','festival.mjs'],['/castle.mjs','castle.mjs'],['/engine.mjs','engine.mjs'],['/game.mjs','game.mjs'],['/winter.mjs','winter.mjs'],['/animals.mjs','animals.mjs'],
  ['/accounts.mjs','accounts.mjs'],['/touch-controls.mjs','touch-controls.mjs'],
  ['/winter-groove.mjs','winter-groove.mjs'],['/village-life.mjs','village-life.mjs'],['/village-people.webp','village-people.webp'],['/audio-settings.mjs','audio-settings.mjs'],['/visual-effects.mjs','visual-effects.mjs'],

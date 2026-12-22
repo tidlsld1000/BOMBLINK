@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {ZodiacGame,WIDTH,HEIGHT,DURATION,OBSTACLES,obstacleAt,glacierTile,glacierStrength,wall,DIRECTIONS} from '../dist/zodiac-engine.mjs';
 import {startServer} from '../server/index.mjs';
 test('Ice guardians, decorated trees and houses have solid symmetric footprints',()=>{
- assert.deepEqual(new Set(OBSTACLES.map(o=>o.type)),new Set(['dol','tree','house']));
+ assert.deepEqual(new Set(OBSTACLES.map(o=>o.type)),new Set(['christmas','santa','house']));
  for(const o of OBSTACLES){
   const mirror=OBSTACLES.find(q=>q.type===o.type&&q.x===WIDTH-o.x-o.w&&q.y===o.y);
   assert.ok(mirror);

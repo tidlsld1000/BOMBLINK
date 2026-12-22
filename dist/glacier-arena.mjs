@@ -1,5 +1,5 @@
 // Canvas illustrations for the winter arena. All footprints match engine collisions.
-import {OBSTACLES,glacierStrength,HEIGHT} from './zodiac-engine.mjs?v=037';
+import {OBSTACLES,glacierStrength,HEIGHT} from './zodiac-engine.mjs?v=047';
 const TAU=Math.PI*2;
 function shape(c,points,color,stroke=null){
  c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -38,6 +38,30 @@ function tree(c){
  }
  star(c,0,-70,6,'#ffdc72');
 }
+// A one-tile Santa monument with a stone plinth and painted red cap.
+function santa(c){
+ base(c,42);
+ shape(c,[[-17,-2],[-15,-8],[13,-8],[17,-2]],'#8c765e','#655746');
+ box(c,-12,-11,24,5,'#ac9677');box(c,-14,-13,28,3,'#d1b894');
+ shape(c,[[-10,-14],[-8,-25],[-4,-29],[5,-29],[9,-24],[11,-14]],'#af493d','#793c35');
+ line(c,[[-9,-18],[9,-18]],'#624333',2.6);
+ box(c,-2,-20,4,4,'#e4b95e');
+ line(c,[[-7,-25],[-12,-19]],'#b75746',4);
+ line(c,[[7,-25],[12,-19]],'#b75746',4);
+ oval(c,-12,-18,2.8,2.8,'#e1c5a0');oval(c,12,-18,2.8,2.8,'#e1c5a0');
+ oval(c,0,-31,7,7,'#dfba91','#967557');
+ shape(c,[[-7,-31],[-6,-25],[0,-21],[6,-25],[7,-31],[2,-29],[-2,-29]],'#f3e9d9','#c7b8a4');
+ oval(c,0,-31,2.4,2,'#d8a57f');
+ shape(c,[[-8,-35],[-5,-41],[2,-43],[8,-39],[9,-35]],'#bd473e','#853c37');
+ box(c,-8,-36,16,3,'#f3e9d9');oval(c,8,-39,2.8,2.8,'#f3e9d9');
+ line(c,[[-5,-10],[5,-10]],'#e4cda7',1.2);
+}
+export function drawFieldDecoration(c,type,x,y,tile){
+ c.save();c.translate((x+.5)*tile,(y+.90)*tile);c.scale(tile/48,tile/48);
+ if(type==='christmas'){c.scale(.59,.59);tree(c);}
+ else if(type==='santa')santa(c);
+ c.restore();
+}
 function dol(c){
  base(c,48);
  // Carved volcanic guardian, rendered as translucent blue ice.
@@ -73,8 +97,10 @@ function house(c){
 export function drawObstacle(c,o,tile){
  const x=(o.x+o.w/2)*tile,y=(o.y+o.h-.12)*tile;
  c.save();c.translate(x,y);
- if(o.type==='tree')tree(c);else if(o.type==='dol')dol(c);else house(c);
+ if(o.type==='tree')tree(c);else if(o.type==='dol')dol(c);else if(o.type==='house')house(c);
  c.restore();
+ if(o.type==='christmas'||o.type==='santa')drawFieldDecoration(c,o.type,o.x,o.y,tile);
+ return;
 }
 export function drawGlacierRow(c,row,time,tile,reduced=false){
  const strength=glacierStrength(time);if(strength<=0)return;
