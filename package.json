@@ -1,10 +1,10 @@
 {
   "name": "bomblink",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "type": "module",
   "description": "BOMBLINK original game and local authoritative multiplayer prototype",
   "engines": {"node": ">=22.13.0"},
-  "scripts": {"start": "node server/index.mjs", "test": "node --test"},
+  "scripts": {"start": "node server/index.mjs", "test": "node --test", "check:multiplayer": "node tools/multiplayer-check.mjs"},
   "dependencies": {"ws": "8.23.4"}
 }

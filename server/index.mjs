@@ -10,7 +10,9 @@ const DIST=fileURLToPath(new URL('../dist/',import.meta.url));
 const assets=new Map([
  ['/','index.html'],['/index.html','index.html'],['/style.css','style.css'],
  ['/engine.mjs','engine.mjs'],['/game.mjs','game.mjs'],['/winter.mjs','winter.mjs'],['/bear.mjs','bear.mjs'],
- ['/accounts.mjs','accounts.mjs'],['/online-session.mjs','online-session.mjs'],['/online-lab.html','online-lab.html'],['/online-lab.mjs','online-lab.mjs'],['/online-lab.css','online-lab.css']
+ ['/accounts.mjs','accounts.mjs'],['/touch-controls.mjs','touch-controls.mjs'],
+ ['/audio-settings.mjs','audio-settings.mjs'],['/visual-effects.mjs','visual-effects.mjs'],
+ ['/online-session.mjs','online-session.mjs'],['/online-lab.html','online-lab.html'],['/online-lab.mjs','online-lab.mjs'],['/online-lab.css','online-lab.css']
 ]);
 const MIME={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',mjs:'text/javascript; charset=utf-8'};
 function sameOrigin(req){
