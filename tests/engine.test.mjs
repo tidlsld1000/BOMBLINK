@@ -89,27 +89,30 @@ test('각 맵 양 팀 로봇은 모든 이동 가능 칸에 접근 가능',()=>{
 test('양 팀 로봇의 상하좌우 직접 이동',()=>{
  for(let t=0;t<2;t++)for(let d=0;d<4;d++){const g=fresh();const p=g.players[t];Object.assign(p,{x:7,y:4,px:7,py:4,move:0});const [dx,dy]=DIRS[d];assert.ok(g.move(t,d));assert.equal(p.x,7+dx);assert.equal(p.y,4+dy);assert.equal(p.dir,d);}
 });
-test('Space / Enter: 상하좌우 중 바라보는 방향으로 발판 설치',()=>{
- for(let t=0;t<2;t++)for(let d=0;d<4;d++){const g=fresh();const p=g.players[t];Object.assign(p,{x:7,y:4,px:7,py:4});g.aim(t,d);assert.ok(g.guide(t));assert.equal(g.gates.get('7,4').dir,d);assert.equal(p.energy,4);}
+test('Space / Enter: 위부터 팀별 방향으로 순환',()=>{
+ for(let t=0;t<2;t++){const g=fresh(),p=g.players[t];Object.assign(p,{x:7,y:4,dir:2});
+  const order=t===0?[0,1,2,3,0]:[0,3,2,1,0];
+  for(const d of order){p.cooldown=0;assert.ok(g.guide(t));assert.equal(g.gates.get('7,4').dir,d);}
+  assert.equal(p.energy,4);
+ }
 });
-test('Space 반복으로 네 방향 순환, 회전 중 에너지 및 수명 유지',()=>{
- const g=fresh(),p=g.players[0];Object.assign(p,{x:7,y:4,px:7,py:4,dir:0});assert.ok(g.guide(0));
+test('회전 중 에너지 및 수명 유지',()=>{
+ const g=fresh(),p=g.players[0];Object.assign(p,{x:7,y:4,dir:0});assert.ok(g.guide(0));
  const gate=g.gates.get('7,4');p.energy=0;
- for(const d of [1,2,3,0]){p.cooldown=0;assert.ok(g.canGuide(0));assert.ok(g.guide(0));assert.equal(gate.dir,d);assert.equal(p.dir,d);assert.equal(gate.life,14);assert.equal(p.energy,0);}
- p.cooldown=0;g.aim(0,2);assert.ok(g.guide(0));assert.equal(gate.dir,2);
+ for(const d of [1,2,3,0]){p.cooldown=0;assert.ok(g.canGuide(0));assert.ok(g.guide(0));assert.equal(gate.dir,d);assert.equal(gate.life,14);assert.equal(p.energy,0);}
 });
 test('회전 시 벽 방향 건너뜀, 성 쪽 화살표 허용',()=>{
- const g=fresh(),p=g.players[0];Object.assign(p,{x:2,y:2,px:2,py:2,dir:0});assert.ok(g.guide(0));p.cooldown=0;
- assert.ok(g.guide(0));assert.equal(g.gates.get('2,2').dir,2); // x3,y2 is an obstacle
- Object.assign(p,{x:2,y:4,px:2,py:4,dir:3,cooldown:0});assert.ok(g.guide(0));assert.equal(g.gates.get('2,4').dir,3); // castle is a valid bomb target
+ const g=fresh(),p=g.players[0];Object.assign(p,{x:2,y:2});assert.ok(g.guide(0));p.cooldown=0;
+ assert.ok(g.guide(0));assert.equal(g.gates.get('2,2').dir,2);
+ Object.assign(p,{x:2,y:4,cooldown:0});assert.ok(g.place(0,2,4,3));assert.equal(g.gates.get('2,4').dir,3);
 });
 test('수명 만료 직전 동일 방향 발판 갱신',()=>{
- const g=fresh(),p=g.players[0];Object.assign(p,{x:7,y:4,dir:1});assert.ok(g.guide(0));g.gates.get('7,4').life=1;p.cooldown=0;
+ const g=fresh(),p=g.players[0];Object.assign(p,{x:7,y:4,dir:1});assert.ok(g.place(0,7,4,1));g.gates.get('7,4').life=1;p.cooldown=0;
  assert.ok(g.guide(0));assert.equal(g.gates.get('7,4').dir,1);assert.equal(g.gates.get('7,4').life,14);assert.equal(p.energy,3);
 });
 test('폭탄이 발판의 네 방향을 따라 4칸 이상 이동 가능',()=>{
  const cases=[[7,5,0],[5,4,1],[7,3,2],[9,4,3]];
- for(const [x,y,d] of cases){const g=fresh(),p=g.players[0];Object.assign(p,{x,y,dir:d});assert.ok(g.guide(0));const c={x,y,px:x,py:y,team:1,dir:(d+2)%4,manual:0,conversions:0,life:25};const [dx,dy]=DIRS[d];
+ for(const [x,y,d] of cases){const g=fresh();Object.assign(g.players[0],{x,y});assert.ok(g.place(0,x,y,d));const c={x,y,px:x,py:y,team:1,dir:(d+2)%4,manual:0,conversions:0,life:25};const [dx,dy]=DIRS[d];
   for(let i=1;i<=4;i++){assert.ok(g.advance(c));assert.equal(c.x,x+i*dx);assert.equal(c.y,y+i*dy);assert.equal(c.team,0);assert.equal(c.conversions,1);}
  }
 });
@@ -128,13 +131,13 @@ test('모든 맵의 실제 이동 가능 칸에서 가능한 사방 발판 및 �
  for(let map=0;map<maps.length;map++){const g=fresh({map});for(let x=0;x<W;x++)for(let y=0;y<H;y++)if(g.open(x,y,true))for(let d=0;d<4;d++){
   const [dx,dy]=DIRS[d],nx=x+dx,ny=y+dy;if(!g.open(nx,ny)||g.isBase(nx,ny))continue;
   const t=0,p=g.players[t];Object.assign(p,{x,y,dir:d,cooldown:0,energy:5});g.gates.clear();
-  assert.ok(g.guide(t));const c={x,y,team:1,dir:(d+2)%4,manual:0,life:25,conversions:0};assert.ok(g.advance(c));assert.equal(c.x,nx);assert.equal(c.y,ny);
+  assert.ok(g.place(t,x,y,d));const c={x,y,team:1,dir:(d+2)%4,manual:0,life:25,conversions:0};assert.ok(g.advance(c));assert.equal(c.x,nx);assert.equal(c.y,ny);
  }
  }
 });
 test('상하 방향 교차 발판의 50회 강화 폭탄 회귀 검증',()=>{
  const g=fresh({mode:'local'});g.spawnClock=1000;g.itemClock=1000;g.spawn(0);const c=g.cores[0];Object.assign(c,{x:7,y:3,px:7,py:3});
- Object.assign(g.players[0],{x:7,y:4,dir:0});Object.assign(g.players[1],{x:7,y:3,dir:2});assert.ok(g.guide(0));assert.ok(g.guide(1));
+ Object.assign(g.players[0],{x:7,y:4,dir:0});Object.assign(g.players[1],{x:7,y:3,dir:2});assert.ok(g.place(0,7,4,0));assert.ok(g.place(1,7,3,2));
  for(let i=0;i<210&&c.level===0;i++){for(const [team,y] of [[0,4],[1,3]])if(g.gates.get('7,'+y)?.life<2)g.guide(team);g.step(.1);assert.ok(g.cores.includes(c));}
  assert.equal(c.conversions,50);assert.equal(c.level,1);
 });
@@ -179,7 +182,7 @@ test('실제 상하·좌우 교차 발판 랠리에서 누적 100회까지 각�
   const g=fresh({mode:'local'});g.spawnClock=1000;g.itemClock=1000;g.spawn(0);const c=g.cores[0];
   const a=vertical?{x:7,y:4,dir:0}:{x:8,y:4,dir:3},b=vertical?{x:7,y:3,dir:2}:{x:7,y:4,dir:1};
   Object.assign(c,{x:b.x,y:b.y,px:b.x,py:b.y});Object.assign(g.players[0],a);Object.assign(g.players[1],b);
-  assert.ok(g.guide(0));assert.ok(g.guide(1));let firstSeen=false,secondSeen=false;
+  assert.ok(g.place(0,a.x,a.y,a.dir));assert.ok(g.place(1,b.x,b.y,b.dir));let firstSeen=false,secondSeen=false;
   for(let i=0;i<450&&c.level<2;i++){
    for(const [team,p] of [[0,a],[1,b]])if(g.gates.get(p.x+','+p.y)?.life<2)assert.ok(g.guide(team));
    g.step(.1);assert.ok(g.cores.includes(c));

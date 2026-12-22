@@ -28,7 +28,7 @@ function connect(){
  socket.onerror=()=>text('notice','서버 연결 실패. 서버 실행 상태를 확인하세요.');
  socket.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}
   if(m.type==='joined'){
-   room=m.code;team=m.team;seq=0;last=null;$('map').value=m.map;text('room','방 '+room);text('team',team===0?'내 팀: 청록':'내 팀: 산호');$('code').value=room;draw();buttons();
+   room=m.code;team=m.team;seq=0;last=null;$('map').value=m.map;text('room','방 '+room);text('team',team===0?'내 팀: 블루':'내 팀: 그린');$('code').value=room;draw();buttons();
   }else if(m.type==='room'){
    roster=m.roster??[null,null];text('notice',m.state==='waiting'?'방 '+m.code+' · '+m.players+'/2 · 준비 '+roster.filter(p=>p?.ready).length+'/2':'플레이어 '+m.players+'/2');buttons();
   }else if(m.type==='snapshot'&&m.code===room){const started=last?.state!=='running'&&m.state==='running';last=m;render(m);buttons();if(started)$('arena').focus();}
@@ -58,7 +58,7 @@ function draw(){
  const index=last?.map??Number($('map').value||0),m=maps[index]??maps[0];
  if(painted!==index){drawWinterGround(ground.getContext('2d'),m);painted=index;}
  c.drawImage(ground,0,0);drawWinterWalls(c,m.walls,(last?.tick??0)*.05,m);
- for(let i=0;i<2;i++){const a=BASE_AREAS[i];c.fillStyle='#223d4d';c.strokeStyle=teamColors[i];c.lineWidth=4;c.beginPath();c.roundRect(a.x*60+4,a.y*60+4,a.w*60-8,a.h*60-8,12);c.fill();c.stroke();c.textAlign='center';c.fillStyle=teamColors[i];c.font='bold 18px system-ui';c.fillText((i===0?'청록':'산호')+' 성',a.x*60+60,a.y*60+80);c.fillText(String(last?.hp[i]??1500),a.x*60+60,a.y*60+106);}
+ for(let i=0;i<2;i++){const a=BASE_AREAS[i];c.fillStyle='#223d4d';c.strokeStyle=teamColors[i];c.lineWidth=4;c.beginPath();c.roundRect(a.x*60+4,a.y*60+4,a.w*60-8,a.h*60-8,12);c.fill();c.stroke();c.textAlign='center';c.fillStyle=teamColors[i];c.font='bold 18px system-ui';c.fillText((i===0?'블루':'그린')+' 성',a.x*60+60,a.y*60+80);c.fillText(String(last?.hp[i]??1500),a.x*60+60,a.y*60+106);}
  if(!last)return;
  for(const g of last.gates){const x=g.x*60+30,y=g.y*60+30;c.fillStyle='#21394a';c.beginPath();c.roundRect(x-24,y-24,48,48,6);c.fill();c.strokeStyle=teamColors[g.team];c.lineWidth=2;c.stroke();c.font='bold 30px system-ui';c.fillStyle=teamColors[g.team];c.textAlign='center';c.fillText(['↑','→','↓','←'][g.dir],x,y+10);}
  for(const item of last.items){circle(item.x*60+30,item.y*60+30,11,'#173342');circle(item.x*60+30,item.y*60+30,7,item.type==='battery'?'#f9d663':item.type==='repair'?'#80df9a':'#85c4fd');}

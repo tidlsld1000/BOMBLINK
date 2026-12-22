@@ -80,7 +80,7 @@ export class ArenaService {
   if(m.command==='move'){p.target=null;applied=g.move(team,m.dir);}
   else if(m.command==='aim'){p.target=null;g.aim(team,m.dir);applied=true;}
   else if(m.command==='target'&&g.open(m.x,m.y,true)){g.setTarget(team,m.x,m.y);applied=true;}
-  else if(m.command==='place')applied=g.place(team,m.x,m.y,p.dir);
+  else if(m.command==='place')applied=g.place(team,m.x,m.y);
   else if(m.command==='guide')applied=g.guide(team);
   else if(m.command==='pulse')applied=g.pulse(team);
   else if(m.command==='dash'&&p.dash<=0&&p.move<=0){p.target=null;applied=g.move(team,p.dir,true);}
@@ -137,7 +137,7 @@ export class ArenaService {
   const g=r.game;
   return {type:'snapshot',code:r.code,tick:r.tick,map:r.map,state:g.state,time:g.time,elapsed:g.elapsed,winner:g.winner,endReason:r.endReason,recordStatus:r.recordStatus??'unranked',
    castleMaxHp:CASTLE_MAX_HP,hp:[...g.hp],shields:[...g.shields],spawnPending:[...g.spawnPending],events:r.eventLog.map(e=>({...e})),
-   players:g.players.map(p=>({team:p.team,skin:p.skin,x:p.x,y:p.y,px:p.px,py:p.py,dir:p.dir,energy:p.energy,dash:p.dash,pulse:p.pulse,move:p.move,target:p.target?{...p.target}:null,ability:{...p.ability}})),
+   players:g.players.map(p=>({team:p.team,skin:p.skin,speedLevel:p.speedLevel,x:p.x,y:p.y,px:p.px,py:p.py,dir:p.dir,energy:p.energy,dash:p.dash,pulse:p.pulse,move:p.move,target:p.target?{...p.target}:null,ability:{...p.ability}})),
    gates:[...g.gates.values()].map(a=>({...a})),cores:g.cores.map(c=>({...c,waypoint:c.waypoint?{...c.waypoint}:null})),items:g.items.map(i=>({...i})),stats:g.stats.map(s=>({...s}))};
  }
  step(dt=.05){

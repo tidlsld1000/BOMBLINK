@@ -5,7 +5,7 @@ const BEARS=Object.freeze([
  Object.freeze({name:'대형',coat:'#8050c7',light:'#d6b3ff',dark:'#4e3083',scale:1.08,damage:70})
 ]);
 export const bearStyle=level=>BEARS[level]??BEARS[0];
-export const bearAuraColor=teamColor=>teamColor==='#55e8e1'?'#00e5ff':teamColor==='#ff8b68'?'#ff365d':teamColor;
+export const bearAuraColor=teamColor=>teamColor==='#519fff'?'#2994ff':teamColor==='#54d98a'?'#25e477':teamColor;
 
 function ellipse(c,x,y,rx,ry,fill,stroke='#4c3028',line=1.45){
  c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=line;c.stroke();}

@@ -119,3 +119,12 @@ footer{color:#536f7b;border-top-color:#b6cdd4}
 .sound-settings output{font-variant-numeric:tabular-nums;color:#ffe29b}
 .sound-settings input[type=range]{width:100%;min-height:30px;accent-color:#ffd68b;cursor:pointer}
 .sound-settings input:focus-visible,.sound-settings summary:focus-visible{outline:2px solid #ffe29b;outline-offset:3px}
+
+/* Blue and green team colors */
+:root{--teal:#519fff;--orange:#54d98a}
+.team.orange .teamicon{background:#173d2b;border-color:#439762;color:var(--orange)}
+.team.blue .teamicon{background:#193654;border-color:#437db6;color:var(--teal)}
+.hp>div{background:linear-gradient(90deg,#2867bc,#65b6ff)}
+.orange .hp>div{background:linear-gradient(90deg,#279c5c,#72e4a0)}
+.scoreboard{background:linear-gradient(110deg,#172b40 0%,#15212a 46%,#15212a 54%,#193a29 100%)}
+.blueDot{background:#519fff!important}.orangeDot{background:#54d98a!important}

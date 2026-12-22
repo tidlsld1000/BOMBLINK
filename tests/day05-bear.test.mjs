@@ -40,8 +40,8 @@ test('V0.1.7 game and all three tier previews are wired',()=>{
 
 
 test('Strong team aura is independent of all three jacket colours',()=>{
-    assert.equal(bearAuraColor(teamColors[0]),'#00e5ff');
-    assert.equal(bearAuraColor(teamColors[1]),'#ff365d');
+    assert.equal(bearAuraColor(teamColors[0]),'#2994ff');
+    assert.equal(bearAuraColor(teamColors[1]),'#25e477');
     assert.equal(bearAuraColor('#8eacb0'),'#8eacb0');
 
     for(const level of [0,1,2])
