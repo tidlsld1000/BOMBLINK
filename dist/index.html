@@ -1,144 +1,26 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#edf6fa">
-<title>BOMBLINK — 봄블링크</title><meta name="description" content="코어를 빼앗고, 게이트를 설계하고, 상대 기지를 무너뜨리는 실시간 전략 아케이드 게임.">
-<link rel="stylesheet" href="style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a30">
+<title>BOMBLINK · 십이지 수전</title>
+<link rel="stylesheet" href="zodiac.css">
 </head>
 <body>
-<header class="topbar">
- <a class="brand" href="./" aria-label="봄블링크 홈"><span class="brandmark"><i></i><i></i><i></i><i></i></span><span>BOMB<span class="lime">LINK</span><small>봄블링크</small></span></a>
- <div class="topmid"><span class="build">CHRISTMAS</span><span class="ver">V0.2.12 · DAY 21</span></div>
- <div class="topactions"><button id="accountOpen" class="iconbtn">계정 · 랭킹</button><button id="sound" class="iconbtn" aria-label="소리 끄기" title="징글벨 배경음악 및 효과음 켜기/끄기">♪ <span>사운드</span></button><button id="help" class="iconbtn" title="게임 방법">? <span>도움말</span></button></div>
-</header>
-<main class="shell">
- <section class="intro"><div><p class="eyebrow"><span></span> WINTER FESTIVAL</p><h1>눈꽃 전장에서 동물을 이끌어라<span>.</span></h1><p>크리스마스 전장에서도 게이트 하나로 승부를 뒤집으세요.</p></div><div class="record"><div><small>AI 전적</small><strong id="record">0승 0패 0무</strong></div><span class="record-icon">▥</span></div></section>
- <div class="layout">
- <section class="battle" aria-label="게임 전장">
-  <div class="scoreboard">
-   <div class="team blue"><div class="teamicon" id="blueIcon">◉</div><div class="teamdata"><div class="teamline"><strong>블루 팀</strong><span id="blueName">VOLT</span></div><div class="hp"><div id="blueHP"></div></div><div class="hptext"><span>기지 내구도</span><b id="blueValue">700 / 700</b><span id="blueShield"></span></div></div></div>
-   <div class="clock"><small id="matchLabel">AI 대전</small><strong id="timer">01:30</strong><span id="matchStatus">대기 중</span></div>
-   <div class="team orange"><div class="teamdata"><div class="teamline"><strong>그린 팀</strong><span id="redName">NOVA · AI</span></div><div class="hp"><div id="redHP"></div></div><div class="hptext"><span id="redShield"></span><span>기지 내구도</span><b id="redValue">700 / 700</b></div></div><div class="teamicon" id="redIcon">◉</div></div>
-  </div>
-  <div class="arena-frame">
-   <div class="arena-meta"><div><span class="statusdot"></span><b id="mapName">ORBIT DOCK</b><span id="mapKo">오비트 도크</span></div><div class="arena-actions"><button id="pause" disabled title="일시 정지">Ⅱ</button><button id="restart" title="경기 재설정">↻</button></div></div>
-   <div id="winterBackdrop" class="winter-backdrop" role="img" aria-label="눈 덮인 산골 마을 위 밤하늘에 별과 산타 모자를 쓴 웃는 초승달이 떠 있습니다.">
-    <img class="winter-village" src="winter-village.webp" alt="" width="1600" height="587">
-    <img class="winter-sky" src="winter-sky.svg" alt="" width="1200" height="440">
-    <span class="shooting-star" aria-hidden="true">
-     <svg viewBox="0 0 150 42" xmlns="http://www.w3.org/2000/svg">
-      <defs><linearGradient id="meteorTrail"><stop stop-color="#fff8c2" stop-opacity="0"/><stop offset="1" stop-color="#fff2ae"/></linearGradient></defs>
-      <path d="M0 30 Q65 13 129 15 L134 23 Q61 21 0 30Z" fill="url(#meteorTrail)"/>
-      <path d="M134 3 L137 14 L149 18 L138 22 L134 35 L130 23 L118 19 L130 14Z" fill="#fff9d0" stroke="#ffe39a" stroke-width="1.2"/>
-     </svg>
-    </span>
-    <svg class="tree-decor" viewBox="0 0 1200 440" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-     <defs>
-      <radialGradient id="bulbGlow"><stop stop-color="#fff6c8" stop-opacity=".95"/><stop offset="1" stop-color="#ffd164" stop-opacity="0"/></radialGradient>
-      <g id="treeBulb"><circle r="8" fill="url(#bulbGlow)"/><circle r="2.7" fill="currentColor" stroke="#fff5ce" stroke-width=".6"/></g>
-      <g id="santaStocking"><path d="M0 0 L12 0 L11 14 Q12 18 6 21 L-4 24 Q-10 24 -11 19 Q-11 15 -5 13 L0 11Z" fill="#c72c43" stroke="#7c273e" stroke-width="1.3"/><path d="M0 1 L12 1 L12 6 L0 6Z" fill="#fff5e5"/><path d="M-7 18 Q-4 21 0 20" fill="none" stroke="#f98b82" stroke-width="1.5" stroke-linecap="round"/></g>
-     </defs>
-     <g fill="none" stroke="#e3af59" stroke-width="1.5" opacity=".9">
-      <path d="M1132 287 Q1146 295 1158 288"/>
-      <path d="M1122 308 Q1144 321 1170 307"/>
-      <path d="M1109 331 Q1145 350 1183 329"/>
-      <path d="M1100 357 Q1142 376 1196 353"/>
-     </g>
-     <g class="tree-lights">
-      <use href="#treeBulb" x="1133" y="288" style="color:#ffdf74"/><use href="#treeBulb" x="1147" y="293" style="color:#ff7770"/>
-      <use href="#treeBulb" x="1158" y="289" style="color:#8defff"/><use href="#treeBulb" x="1124" y="310" style="color:#ff8376"/>
-      <use href="#treeBulb" x="1138" y="316" style="color:#ffe278"/><use href="#treeBulb" x="1154" y="315" style="color:#99efb5"/>
-      <use href="#treeBulb" x="1169" y="308" style="color:#83dfff"/><use href="#treeBulb" x="1111" y="332" style="color:#ffe278"/>
-      <use href="#treeBulb" x="1128" y="340" style="color:#8ae9ff"/><use href="#treeBulb" x="1148" y="344" style="color:#ff7972"/>
-      <use href="#treeBulb" x="1169" y="340" style="color:#ffe278"/><use href="#treeBulb" x="1184" y="330" style="color:#9af1b1"/>
-      <use href="#treeBulb" x="1102" y="357" style="color:#ff8376"/><use href="#treeBulb" x="1120" y="365" style="color:#ffe278"/>
-      <use href="#treeBulb" x="1141" y="369" style="color:#8ae9ff"/><use href="#treeBulb" x="1161" y="366" style="color:#ff8376"/>
-      <use href="#treeBulb" x="1180" y="360" style="color:#ffe278"/>
-     </g>
-     <g class="stocking"><path d="M1123 319 V326" stroke="#eec984" stroke-width="1.5"/><use href="#santaStocking" transform="translate(1119 326) scale(.9)"/></g>
-     <g class="stocking"><path d="M1172 339 V347" stroke="#eec984" stroke-width="1.5"/><use href="#santaStocking" transform="translate(1168 347) scale(.9)"/></g>
-    </svg>
-    <canvas id="villageSnow" class="village-snow" width="1200" height="440" aria-hidden="true"></canvas>
-    <canvas id="skySnow" class="sky-snow" width="1200" height="440" aria-hidden="true"></canvas>
-    <div class="snow-status"><span>마을 적설</span><b id="snowPercent">0%</b><i><em id="snowFill"></em></i></div>
-   </div>
-   <div class="canvaswrap"><canvas id="arena" tabindex="0" width="1200" height="720" aria-label="양쪽 성과 유도 발판이 있는 전장"></canvas>
-    <div id="overlay" class="overlay">
-     <div class="overlaycard"><div class="overlay-icon"><span>✦</span></div><span class="overlabel" id="overLabel">ARENA READY</span><h2 id="overTitle">전투 준비 완료</h2><p id="overDesc">같은 동물를 50회 전환하면 중형, 100회 전환하면 대형으로 변화합니다.</p><button id="play" class="primary">▶ &nbsp; 전투 시작</button><button id="overSecondary" class="secondary hidden">설정으로 돌아가기</button></div>
-    </div>
-   </div>
-   <div class="arena-footer"><div><span class="legend blueDot"></span> 블루 팀 동물</div><div><span class="legend orangeDot"></span> 그린 팀 동물</div><div><span class="legend gateDot">➜</span> 유도 발판</div><div><span class="legend itemDot">✦</span> 아이템</div><div class="core-status" id="coreStatus" title="현재 필드의 최다 전환 횟수와 단계별 동물 수"><span>최다 전환 <b id="coreProgress">0 / 50</b></span><span class="upgrade-count">✦ 늑대 <b id="upgradedCount">0개</b></span><span class="super-count">◆ 호랑이 <b id="superCount">0개</b></span></div><div class="traffic-status" id="trafficStatus" title="동물 대기 및 생성 지점 혼잡"><span>이동 대기 <b id="waitingCoreCount">0개</b></span><span>생성 대기 <b id="pendingSpawnCount">0팀</b></span></div><div class="animal-legend" aria-label="동물 강화 단계"><div><canvas width="52" height="52" data-animal-level="0" aria-hidden="true"></canvas><span><b>토끼</b><small>피해 50</small></span></div><div><canvas width="52" height="52" data-animal-level="1" aria-hidden="true"></canvas><span><b>늑대</b><small>피해 80</small></span></div><div><canvas width="52" height="52" data-animal-level="2" aria-hidden="true"></canvas><span><b>호랑이</b><small>피해 150</small></span></div></div><span class="arena-hint" id="arenaHint">방향키 이동 · Space 발판</span></div>
-  </div>
-  <div class="abilitybar">
-   <div class="energy"><div><small>게이트 에너지</small><strong id="energyText">5 / 5</strong><small id="speedText">이동속도 0단계</small></div><div class="energycells" id="energyCells"><i></i><i></i><i></i><i></i><i></i></div></div>
-   <button class="ability" id="place"><kbd>SPACE</kbd><span><b>유도 발판 설치 / 회전</b><small>바라보는 방향 <strong id="facingDirection">→ 오른쪽</strong></small></span></button>
-   <button class="ability" id="dash"><kbd>SHIFT</kbd><span><b>대시</b><small id="dashTime">사용 가능</small></span></button>
-   <button class="ability" id="pulse"><kbd>Q</kbd><span><b>전환 펄스</b><small id="pulseTime">사용 가능</small></span></button>
-  </div>
-  <div class="aimbar" aria-label="유도 발판 방향 설정"><span><b>바라보는 방향</b><small>방향 선택은 대시 방향에 적용됩니다</small></span><div class="aim-options"><button data-aim="0" aria-label="위 방향 선택">↑</button><button data-aim="1" aria-label="오른쪽 방향 선택" class="selected">→</button><button data-aim="2" aria-label="아래 방향 선택">↓</button><button data-aim="3" aria-label="왼쪽 방향 선택">←</button></div></div>
-  <div class="touch" aria-label="터치 조작"><div class="dpad"><button data-dir="0" aria-label="위로">▲</button><div><button data-dir="3" aria-label="왼쪽">◀</button><button data-dir="2" aria-label="아래">▼</button><button data-dir="1" aria-label="오른쪽">▶</button></div></div><span>방향 버튼을 길게 눌러 이동<br>기술 버튼으로 발판·대시·펄스 사용</span></div>
- </section>
- <aside class="sidebar">
-  <section id="onlinePanel" class="panel online-panel hidden" aria-label="온라인 방">
-   <div class="panelhead"><h2>온라인 1:1</h2><span id="onlineTeam">미참가</span></div>
-   <p id="onlineAccountStatus">게스트 대전 · 전적 미반영</p>
-   <p id="onlineStatus" role="status">온라인 방을 만들거나 참가하세요.</p>
-   <div id="lobbyBrowse">
-    <label class="lobby-listed"><input id="onlineListed" type="checkbox"> 공개 방 목록에 표시</label>
-    <button id="onlineCreate" class="online-create">방 만들기</button>
-    <div class="lobby-list-heading"><b>참가 가능한 방</b><button id="onlineRefresh">새로고침</button></div>
-    <p id="onlineListStatus" role="status">새로고침으로 공개 방을 찾으세요.</p>
-    <div id="onlineRoomList" class="lobby-list"></div>
-   </div>
-   <div class="online-join"><label for="onlineCode">방 코드</label><input id="onlineCode" maxlength="6" autocomplete="off" placeholder="6자리 코드"><button id="onlineJoin">참가</button></div>
-   <div id="lobbyMembers" class="hidden">
-    <div class="lobby-slot blue"><span>블루 · 방장</span><strong id="onlineMember0">빈 자리</strong></div>
-    <div class="lobby-slot coral"><span>그린 · 참가자</span><strong id="onlineMember1">빈 자리</strong></div>
-    <button id="onlineReady" class="online-create" disabled>준비 완료</button>
-    <button id="onlineStart" class="online-create" disabled>경기 시작</button>
-   </div>
-   <button id="onlineLeave" disabled>방 나가기</button>
-  </section>
-  <section class="panel configuration"><div class="panelhead"><h2>전투 설정</h2><span>⚙</span></div>
-   <label>게임 모드</label><div class="modegroup"><button data-mode="ai" class="selected">AI 대전</button><button data-mode="local">로컬 2P</button><button data-mode="practice">연습</button><button data-mode="online">온라인 1:1</button></div>
-   <label for="difficulty">AI 난이도</label><div class="selectwrap"><select id="difficulty"><option value="0">쉬움 · 기본 추적</option><option value="1" selected>보통 · 예측 방어</option><option value="2">어려움 · 전술 AI</option></select></div>
-   <label>전장 선택</label><div id="maps" class="map-list"></div>
-   <label>플레이어 로봇</label><div id="robots" class="robots"></div><div id="skinLabel" class="skinlabel">VOLT · 볼트</div><div id="skinPassive" class="passive-detail" aria-live="polite"></div>
-<label for="enemySkin">상대 로봇 (AI / 2P)</label><div class="selectwrap"><select id="enemySkin"></select></div><div id="enemyPassive" class="passive-detail" aria-live="polite"></div>
-   <div class="settingnote" id="settingNote">경기 시작 전에 설정을 변경할 수 있습니다.</div>
-  </section>
-  <section class="panel sound-settings"><details><summary>사운드 설정</summary>
-   <label for="musicVolume">배경 음악 <output id="musicVolumeValue" for="musicVolume">100%</output></label>
-   <input id="musicVolume" type="range" min="0" max="100" step="5" value="100">
-   <label for="effectsVolume">효과음 <output id="effectsVolumeValue" for="effectsVolume">100%</output></label>
-   <input id="effectsVolume" type="range" min="0" max="100" step="5" value="100">
-  </details></section>
-  <section class="panel controls"><div class="panelhead"><h2>조작 방법</h2><span>⌨</span></div><div class="controlrow"><span>상하좌우 이동</span><div><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div></div><div class="controlrow"><span>발판 설치 / 회전</span><kbd>SPACE</kbd></div><div class="controlrow"><span>대시 / 펄스</span><div><kbd>SHIFT</kbd><kbd>Q</kbd></div></div><div class="controlrow" id="pauseHelp"><span>일시 정지</span><kbd>P</kbd></div><details id="localHelp"><summary>로컬 2P 조작</summary><p>1P: WASD / Space / Shift / Q<br>2P: 방향키 / Enter / M / N</p></details></section>
-  <section class="panel feed"><div class="panelhead"><h2>전투 로그</h2><span>⌁</span></div><div id="feed"><p class="empty">전투 시작 후 기록됩니다.</p></div></section>
- </aside>
- </div>
- <footer><span>© BOMBLINK · Original game prototype</span><span>DAY 21 &nbsp; · &nbsp; AI · 로컬 · 온라인 대전</span></footer>
+<header class="header"><a href="./" class="brand">BOMB<span>LINK</span></a><span class="version">V0.3.0 · 십이지 수전</span><button id="sound" aria-pressed="false">♪ 사운드 켜기</button></header>
+<main>
+<section class="heading"><div><p class="eyebrow">WINTER ARENA</p><h1>십이지 수전</h1><p>물풍선을 차고 번개로 젖은 바닥을 연결하세요.</p></div><div class="clock"><small>남은 시간</small><strong id="timer">01:30</strong></div></section>
+<div class="layout">
+<section class="arena">
+ <div class="scene"><img src="winter-village.webp" alt="눈 덮인 산골 마을"><img class="sky" src="winter-sky.svg" alt=""><canvas id="villageSnow" width="1200" height="440" aria-label="마을 적설 배경"></canvas><div class="snow-label">마을 적설 <b id="snowPercent">0%</b><span class="meter"><i id="snowBar"></i></span></div></div>
+ <div class="arena-head"><span><i class="blue-dot"></i> 블루 팀 <b id="blueTotal">4200</b></span><span id="status">대기 중</span><span><i class="green-dot"></i> 그린 팀 <b id="greenTotal">4200</b></span></div>
+ <div class="field"><canvas id="field" width="1152" height="672" aria-label="24×14 십이지 경기장"></canvas><div id="overlay" class="overlay"><div><p class="eyebrow">ZODIAC WATER ARENA</p><h2 id="overlayTitle">경기 준비</h2><p id="overlayText">블루 팀의 십이지 수호자를 조종하세요.</p><button id="start" class="primary">경기 시작</button></div></div></div>
+ <div class="actions"><button id="pause" disabled>Ⅱ 일시 정지</button><button id="reset">↻ 다시 시작</button><span id="selectedInfo">선택 · 쥐</span></div>
+ <div class="touch" aria-label="터치 조작"><button data-dir="0">↑</button><div><button data-dir="3">←</button><button data-dir="2">↓</button><button data-dir="1">→</button></div><button id="touchKick" class="primary">물풍선 차기</button></div>
+</section>
+<aside><h2>블루 팀</h2><p>1–6 키 또는 캐릭터를 눌러 선택</p><div id="blueRoster" class="roster"></div><h2 class="green-title">그린 팀</h2><div id="greenRoster" class="roster"></div></aside>
+</div>
+<section class="guide"><h2>게임 방법</h2><p><b>방향키</b> 이동과 방향 설정 · <b>스페이스바</b> 바라보는 방향으로 물풍선 차기 · <b>1–6</b> 블루 팀 선택 · <b>P</b> 일시 정지</p><p>물은 4칸으로 퍼져 15초간 남습니다. 6초마다 나타나는 번개를 획득하면 다음 물풍선이 연결된 물 전체에 전기를 흘립니다. 전기 위의 모든 캐릭터는 초당 30 피해를 받습니다.</p><p>각 수호자의 체력은 700입니다. 90초 후 마을 눈이 산기슭까지 쌓이면 경기 종료 후 양 팀의 남은 체력을 비교합니다.</p></section>
 </main>
-<dialog id="guide"><div class="dialoghead"><div><span class="eyebrow">HOW TO PLAY</span><h2>동물 전투 매뉴얼</h2></div><button id="closeGuide" class="iconbtn" aria-label="닫기">✕</button></div>
- <div class="guide-step"><span class="guide-icon" style="color:#55e8e1">◉</span><div><h3>동물을 전환하세요</h3><p>양쪽 성의 세 출구에서 동물이 생성되어 상단·중앙·하단 경로를 번갈아 이동합니다. 유도 발판에 닿은 동물은 설치한 팀의 것으로 전환되고 다음 발판, 벽 또는 전장 끝에 도달할 때까지 화살표 방향으로 이동합니다. 한 타일에는 동물 하나만 진입하며, 충돌 시 잠시 대기한 뒤 빈 경로로 우회합니다. 노란 점선과 일시정지 표시는 대기 중인 동물입니다.</p></div></div>
- <div class="guide-step"><span class="guide-icon" style="color:#ffe487">✦</span><div><h3>동물을 성장시키세요</h3><p>한 동물의 소유 팀이 실제로 바뀔 때마다 전환 횟수가 1회 누적됩니다. 50회에 도달하면 늑대(피해 80), 누적 100회에 도달하면 호랑이(피해 150)로 진화합니다. 각 강화 시 남은 생존 시간이 최소 25초로 연장되고, 소유 팀이 바뀌어도 강화 단계는 유지됩니다.</p></div></div>
- <div class="guide-step"><span class="guide-icon" style="color:#d9ff73">➜</span><div><h3>경로를 설계하세요</h3><p>방향키로 상하좌우 이동하고 Space를 누르면 발판은 위쪽부터 설치됩니다. 블루 팀은 위 → 오른쪽 → 아래 → 왼쪽 순서로, 그린 팀은 위 → 왼쪽 → 아래 → 오른쪽 순서로 회전합니다. 막힌 방향은 건너뜁니다. 설치는 에너지 1칸, 기본 유지 시간 14초(모스는 17초)이며 회전은 무료입니다. 만료 직전 같은 방향으로 누르면 에너지 1칸으로 갱신됩니다.</p></div></div>
- <div class="guide-step"><span class="guide-icon" style="color:#ff8b68">▣</span><div><h3>상대 기지를 파괴하세요</h3><p>양쪽 성의 최대 체력은 각각 700입니다. 2×3칸 크기의 성은 어느 타일에서 접촉해도 공격됩니다. 적 성에 닿은 토끼는 50, 늑대는 80, 호랑이는 150의 피해를 줍니다. 성은 누적 피해 200을 받으면 2초간 무적이 됩니다. 자기 기지로 들어온 아군 동물은 5만큼 회복합니다. 체력이 0이 되거나 제한 시간에 내구도가 더 높으면 승리합니다.</p></div></div>
- <div class="guide-step"><span class="guide-icon" style="color:#f3d376">✦</span><div><h3>특수 기술과 아이템</h3><p>Shift로 대시, Q로 주변 적 동물을 즉시 전환합니다. 산타가 떨어뜨리는 보급품을 수집하세요. 스케이트는 이동속도를 1단계 올리고, 번개는 상대 성 에너지를 100 줄이며, 스패너는 아군 성 에너지를 150 회복합니다. 스케이트는 최대 3단계까지 적용됩니다. 화면의 기술 버튼도 사용할 수 있습니다. 로봇마다 고유 능력이 있으며, 전투 설정에서 아군·상대 로봇의 능력을 확인할 수 있습니다.</p></div></div>
- <button class="primary" id="guideDone">확인</button>
-</dialog>
-<dialog id="accountDialog" aria-labelledby="accountTitle" class="account-dialog">
- <div class="dialoghead"><div><h2 id="accountTitle">계정 및 온라인 랭킹</h2><p id="accountProfile">게스트 · 온라인 전적 미반영</p></div><button id="accountClose" class="iconbtn" aria-label="계정 창 닫기">닫기</button></div>
- <form id="accountForm">
-  <label for="accountNickname">닉네임</label><input id="accountNickname" required minlength="3" maxlength="16" autocomplete="username" placeholder="한글·영문·숫자·밑줄 3~16자">
-  <label for="accountPassword">비밀번호</label><input id="accountPassword" type="password" required minlength="12" maxlength="128" autocomplete="current-password" placeholder="12~128자 · 테스트용 비밀번호">
-  <div class="account-actions"><button id="accountLogin" type="submit" class="primary" disabled>로그인</button><button type="button" id="accountRegister" class="secondary" disabled>회원가입</button></div>
- </form>
- <button id="accountLogout" class="secondary hidden">로그아웃</button>
- <p id="accountNotice" role="status">현재 로컬 테스트 서버에서만 계정을 이용할 수 있습니다.</p>
- <div class="account-rank-heading"><h3>온라인 랭킹</h3><button id="accountRefresh" class="iconbtn">새로고침</button></div>
- <p id="rankingStatus">랭킹을 불러오세요.</p>
- <div class="account-rank-scroll"><table><thead><tr><th>순위</th><th>닉네임</th><th>점수</th><th>승/패/무</th><th>승률</th></tr></thead><tbody id="accountRanking"></tbody></table></div>
-</dialog>
-<script type="module" src="game.mjs"></script>
+<script type="module" src="zodiac-game.mjs"></script>
 </body></html>

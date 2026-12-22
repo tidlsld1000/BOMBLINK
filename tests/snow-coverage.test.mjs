@@ -26,7 +26,7 @@ test('Snow coverage has no initial layer and draws a textured bank as it rises',
  assert.ok(sceneSnowflakes(0).flakes.length>300);
 });
 test('Right tree has two stockings and lights',async()=>{
- const html=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
+ const html=await readFile(new URL('../dist/classic.html',import.meta.url),'utf8');
  assert.equal((html.match(/class="stocking"/g)??[]).length,2);
  assert.match(html,/class="tree-lights"/);assert.match(html,/id="villageSnow"/);
 });

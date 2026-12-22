@@ -5,7 +5,7 @@ import {startServer} from '../server/index.mjs';
 
 test('Winter backdrop has four stars and one crescent and is scoped to the festival',async()=>{
  const sky=await readFile(new URL('../dist/winter-sky.svg',import.meta.url),'utf8');
- const html=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
+ const html=await readFile(new URL('../dist/classic.html',import.meta.url),'utf8');
  const ui=await readFile(new URL('../dist/game.mjs',import.meta.url),'utf8');
  assert.equal((sky.match(/<use href="#star"/g)??[]).length,4);
  assert.equal((sky.match(/id="crescent"/g)??[]).length,1);

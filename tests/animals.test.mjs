@@ -35,7 +35,7 @@ test('All animal directions render with team color and four animated legs',()=>{
 });
 test('Animal legends and both game renderers use the new sprites',()=>{
  const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
- const html=read('../dist/index.html');
+ const html=read('../dist/classic.html');
  for(const level of [0,1,2])assert.equal(html.split('data-animal-level="'+level+'"').length-1,1);
  assert.match(read('../dist/game.mjs'),/from '\.\/animals\.mjs'/);
  assert.match(read('../dist/online-lab.mjs'),/from '\.\/animals\.mjs'/);

@@ -79,7 +79,7 @@ test('Client input messages carry no team, sequence is monotonic and hold moveme
  session.close();assert.equal(session.command('move',{dir:3}),false);
 });
 test('Original UI contains online room controls, retains offline modes and excludes local simulation online',()=>{
- const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../dist/classic.html',import.meta.url),'utf8');
  const ui=readFileSync(new URL('../dist/game.mjs',import.meta.url),'utf8');
  assert.match(html,/V0\.2\.\d+ · DAY \d+/);
  for(const id of ['onlinePanel','onlineCreate','onlineJoin','onlineCode','onlineLeave','onlineStatus','onlineTeam'])assert.equal(html.split('id="'+id+'"').length-1,1);

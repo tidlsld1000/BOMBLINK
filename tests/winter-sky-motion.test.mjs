@@ -20,7 +20,7 @@ test('Snow crosses from the sky into the field in the same coordinates',()=>{
 
 test('The smiling crescent wears a hat and one meteor is present',async()=>{
  const svg=await readFile(new URL('../dist/winter-sky.svg',import.meta.url),'utf8');
- const html=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
+ const html=await readFile(new URL('../dist/classic.html',import.meta.url),'utf8');
  const css=await readFile(new URL('../dist/style.css',import.meta.url),'utf8');
  assert.match(svg,/Santa hat/);assert.match(svg,/pompom/);
  assert.equal((html.match(/class="shooting-star"/g)??[]).length,1);

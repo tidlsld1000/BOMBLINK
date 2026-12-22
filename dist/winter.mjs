@@ -145,16 +145,16 @@ export function sceneSnowflakes(t,reduced=false,width=1200,fieldHeight=720){
  }
  return {skyHeight,flakes};
 }
-export function villageSnowSurface(x,progress,height=440){
+export function villageSnowSurface(x,progress,height=440,finalSurface=105){
  const p=Math.max(0,Math.min(1,progress));
- const base=height+12-(height-105+12)*p;
+ const base=height+12-(height-finalSurface+12)*p;
  const noise=u=>{const i=Math.floor(u),f=u-i,t=f*f*(3-2*f);return hash(i+1800)*(1-t)+hash(i+1801)*t-.5};
  return base+(8+22*p)*noise(x/145+2)+(4+8*p)*noise(x/53+19);
 }
-export function drawVillageAccumulation(c,progress,width=1200,height=440){
+export function drawVillageAccumulation(c,progress,width=1200,height=440,finalSurface=105){
  const p=Math.max(0,Math.min(1,progress));
  if(p<=0)return;
- const surface=x=>villageSnowSurface(x/width*1200,p,height);
+ const surface=x=>villageSnowSurface(x/width*1200,p,height,finalSurface);
  c.save();
  c.beginPath();c.moveTo(0,height);c.lineTo(0,surface(0));
  for(let x=0;x<width;x+=30){

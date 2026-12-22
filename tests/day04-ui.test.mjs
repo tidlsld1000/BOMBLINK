@@ -63,7 +63,7 @@ test('Traffic indicator clears after detour',()=>{
 });
 
 const html=readFileSync(
-    new URL('../dist/index.html',import.meta.url),
+    new URL('../dist/classic.html',import.meta.url),
     'utf8'
 );
 

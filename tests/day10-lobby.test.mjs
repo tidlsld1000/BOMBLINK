@@ -108,7 +108,7 @@ test('Client exposes ready and host start only in waiting state',()=>{
  s.receive({type:'left',reason:'host_left'});assert.equal(s.room,null);assert.match(s.message,/방장/);assert.equal(s.startMatch(),false);
 });
 test('Lobby UI has required controls and explicit opt-in listing',()=>{
- const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../dist/classic.html',import.meta.url),'utf8');
  assert.match(html,/V0\.2\.\d+ · DAY \d+/);
  for(const id of ['onlineListed','onlineRefresh','onlineRoomList','onlineReady','onlineStart','onlineMember0','onlineMember1'])assert.equal(html.split('id="'+id+'"').length-1,1);
  assert.match(html,/id="onlineListed" type="checkbox">/);
