@@ -2,9 +2,10 @@ import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,cas
 import {createWaterTexture,drawWaterSurface} from './water-surface.mjs?v=038';
 import {drawArenaSanta,drawSupplyItem,drawBalloon,actionPhase,poseTransform,drawThrowGesture} from './zodiac-animation.mjs?v=038';
 import {OBSTACLES,drawObstacle,drawGlacierRow} from './glacier-arena.mjs?v=038';
-import {drawVillageBackdrop} from './village-scene.mjs?v=038';
+import {drawVillageBackdrop} from './village-scene.mjs?v=039';
 import {drawCastle3D} from './castle.mjs';
-import {drawVillageAccumulation,drawSceneSnowfall,ChristmasMusic} from './winter.mjs';
+import {drawVillageAccumulation,drawSceneSnowfall} from './winter.mjs';
+import {createYouTubeMusic} from './youtube-music.mjs';
 const $=id=>document.getElementById(id);
 const game=new ZodiacGame(),field=$('field'),fieldContext=field.getContext('2d'),sky=$('villageSnow').getContext('2d');
 let c=fieldContext;
@@ -12,9 +13,9 @@ const villageImage=document.querySelector('.scene img'),skyImage=document.queryS
 let sceneUnits=1200;
 const T=48,atlas=new Image();atlas.src='zodiac-guardians.webp';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const keys=new Set(),touch=new Set(),music=new ChristmasMusic();
+const keys=new Set(),touch=new Set(),music=createYouTubeMusic();
 const sizeButtons=[...document.querySelectorAll('[data-team-size]')];
-let audio=null,sound=false,last=0,anim=0,previousState='',uiClock=0,charging=null;
+let sound=true,last=0,anim=0,previousState='',uiClock=0,charging=null;
 const waterTexture=createWaterTexture(),waterPattern=fieldContext.createPattern(waterTexture,'repeat');
 let scaleX=1,scaleY=1;
 function ellipse(ctx,x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
@@ -168,7 +169,10 @@ function scenery(){
  // Draw the two-house village once. Snowfall alone repeats across wide screens.
  const origin=(sceneUnits-1200)/2,first=Math.floor(-origin/1200),last=Math.ceil((sceneUnits-origin)/1200);
  drawVillageBackdrop(sky,villageImage,sceneUnits,anim,reduced.matches);
- if(skyImage.complete&&skyImage.naturalWidth)sky.drawImage(skyImage,origin,0,1200,440);
+ // Snow advances over the village from the foreground to the mountain foot.
+ sky.drawImage(snowLayer,0,0,sceneUnits,440);
+ const ornamentWidth=Math.min(sceneUnits,1200);
+ if(skyImage.complete&&skyImage.naturalWidth)sky.drawImage(skyImage,(sceneUnits-ornamentWidth)/2,0,ornamentWidth,ornamentWidth/10);
  sceneSnowCtx.clearRect(0,0,1200,440);drawSceneSnowfall(sceneSnowCtx,anim,reduced.matches,1200,1112,'sky');
  for(let i=first;i<last;i++){
   sky.save();sky.translate(origin+i*1200,0);
@@ -231,16 +235,13 @@ function updateUI(){
  }
 }
 function reset(){cancelCharge();game.reset();keys.clear();touch.clear();updateUI();}
-function start(){if(game.state==='ended')reset();if(game.state==='ready')game.start();else if(game.state==='paused')game.pause();updateUI();}
+function start(){if(game.state==='ended')reset();if(game.state==='ready')game.start();else if(game.state==='paused')game.pause();music.sync(game.state,sound);updateUI();}
 for(const button of sizeButtons)button.addEventListener('click',()=>{
  if(game.setTeamSize(Number(button.dataset.teamSize))){cancelCharge();keys.clear();touch.clear();updateUI();}
 });
 $('start').onclick=start;$('reset').onclick=reset;$('pause').onclick=()=>{cancelCharge();game.pause();keys.clear();touch.clear();updateUI();};
-$('sound').onclick=async()=>{
- try{
-  if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
-  sound=!sound;if(sound){await audio.resume();music.start(audio);}else music.stop();
- }catch{sound=false;music.stop();}
+$('sound').onclick=()=>{
+ sound=!sound;music.sync(game.state,sound);
  $('sound').textContent=sound?'♪ 사운드 끄기':'♪ 사운드 켜기';$('sound').setAttribute('aria-pressed',String(sound));
 };
 const dirs={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3};
@@ -293,6 +294,7 @@ window.addEventListener('resize',resizeField);
 resizeField();
 function frame(now){
  const dt=last?Math.min(.05,(now-last)/1000):0;last=now;anim+=dt;
+ music.sync(game.state,sound);
  if(game.state==='running'){
   const dir=[...keys].filter(k=>k in dirs).map(k=>dirs[k]).at(-1)??[...touch].at(-1);
   game.step(dt,{dir});
@@ -304,4 +306,5 @@ function frame(now){
  render(dt);
  scenery();uiClock+=dt;if(uiClock>=.12){updateUI();uiClock=0;}requestAnimationFrame(frame);
 }
+document.addEventListener?.('visibilitychange',()=>music.sync(game.state,sound));
 updateUI();requestAnimationFrame(frame);

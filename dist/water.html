@@ -4,7 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a30">
 <title>BOMBLINK · 물폭탄 게임</title>
-<link rel="stylesheet" href="zodiac.css?v=038">
+<link rel="stylesheet" href="zodiac.css?v=039">
+<link rel="stylesheet" href="youtube-music.css">
 </head>
 <body class="water-game">
 <header class="water-toolbar">
@@ -22,14 +23,14 @@
   </div>
   <span id="sizeStatus" class="sr-only">현재 1 vs 1</span>
  </section>
- <div class="toolbar-actions"><button id="rosterToggle" aria-controls="rosterPanel" aria-expanded="false">수호자</button><button id="sound" aria-pressed="false">♪ 사운드</button><button id="helpOpen" aria-haspopup="dialog">도움말</button></div>
+ <div class="toolbar-actions"><button id="rosterToggle" aria-controls="rosterPanel" aria-expanded="false">수호자</button><button id="sound" aria-pressed="true">♪ 사운드 끄기</button><button id="helpOpen" aria-haspopup="dialog">도움말</button></div>
 </header>
 <main class="water-screen">
 <section class="arena" aria-label="물폭탄 경기장">
  <div class="scene">
-  <img src="winter-festival-village.webp" alt="눈 덮인 산골 마을"><img class="sky" src="winter-sky.svg" alt="">
+  <img src="winter-festival-village.webp" alt="눈 덮인 산골 마을"><img hidden class="sky" src="winter-sky.svg?v=039" alt="">
   <canvas id="villageSnow" width="1200" height="440" aria-label="마을 적설 배경"></canvas>
-  <div class="scene-label"><b>십이지 수전</b> <span>V0.3.8</span></div>
+  <div class="scene-label"><b>십이지 수전</b> <span>V0.3.9</span></div>
   <div class="snow-label">마을 적설 <b id="snowPercent">0%</b><span class="meter"><i id="snowBar"></i></span></div>
  </div>
  <div class="arena-head">
@@ -54,6 +55,11 @@
   <div class="control-info"><span id="selectedInfo">선택 · 쥐</span><button id="touchKick" class="primary">누르고 떼기</button></div>
  </footer>
 </section>
+<aside class="youtube-music" aria-label="배경음악 플레이어">
+ <strong>♪ 배경음악</strong><div id="youtubeMusicPlayer"></div>
+ <p id="youtubeMusicStatus" role="status">경기 시작 시 재생합니다.</p>
+ <a href="https://www.youtube.com/watch?v=pRLhHc3gPCg" target="_blank" rel="noopener noreferrer">YouTube에서 열기</a>
+</aside>
 <aside id="rosterPanel" class="roster-panel" hidden>
  <div class="panel-head"><strong>수호자 선택</strong><button id="rosterClose" aria-label="수호자 목록 닫기">✕</button></div>
  <h2>블루 팀</h2><p>숫자 1–6 또는 수호자를 눌러 선택</p><div id="blueRoster" class="roster"></div>
@@ -69,5 +75,5 @@
  <p>망치는 가장 가까운 상대 체력 100을 감소시킵니다. 파란 캡슐은 10초간 방향 반전 또는 속도 -30%를 적용합니다. 빨간 캡슐은 신발, 주먹, 물폭탄 중 서로 다른 두 효과를 적용합니다.</p>
  <p>양쪽 성은 4초마다 각자 진영에 물풍선을 무작위로 보급합니다. 중앙 빙하벽은 90초에 걸쳐 녹으며 경기 중에는 건널 수 없습니다. 자기 팀 물풍선을 주워 던지세요. 경기는 90초이며 눈이 산기슭까지 쌓이면 남은 체력으로 승패를 판정합니다. P 키로 일시 정지합니다.</p>
 </dialog>
-<script type="module" src="zodiac-game.mjs?v=038"></script>
+<script type="module" src="zodiac-game.mjs?v=039"></script>
 </body></html>

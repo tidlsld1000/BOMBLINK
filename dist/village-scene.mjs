@@ -1,16 +1,3 @@
-// Render the two-house panorama once, extending only the empty landscape.
-const layers=new WeakMap();
-function panorama(image){
- if(layers.has(image))return layers.get(image);
- const layer=document.createElement('canvas');layer.width=1600;layer.height=440;
- const c=layer.getContext('2d');c.drawImage(image,0,0,1600,440);
- c.globalCompositeOperation='destination-in';
- const fade=c.createLinearGradient(0,0,1600,0);
- fade.addColorStop(0,'transparent');fade.addColorStop(.018,'#000');
- fade.addColorStop(.982,'#000');fade.addColorStop(1,'transparent');
- c.fillStyle=fade;c.fillRect(0,0,1600,440);c.globalCompositeOperation='source-over';
- layers.set(image,layer);return layer;
-}
 export function drawVillageBackdrop(c,image,width,time,reduced=false){
  const sky=c.createLinearGradient(0,0,0,440);
  sky.addColorStop(0,'#527ce1');sky.addColorStop(.36,'#a69adf');
@@ -23,8 +10,9 @@ export function drawVillageBackdrop(c,image,width,time,reduced=false){
  const snow=c.createLinearGradient(0,200,0,440);
  snow.addColorStop(0,'#81a9cd');snow.addColorStop(.3,'#bdd8ed');snow.addColorStop(1,'#d9eafb');
  c.fillStyle=snow;c.fillRect(0,205,width,235);
- const w=Math.min(width,1600),left=(width-w)/2;
- c.drawImage(panorama(image),left,0,w,440);
+ // The painted village spans the entire viewport so no empty strips remain.
+ const w=width,left=0;
+ c.drawImage(image,0,0,w,440);
  // Small moving snowballs and grill steam complement the painted scene.
  const t=reduced?0:time;
  for(let i=0;i<2;i++){

@@ -71,3 +71,5 @@ dialog{width:min(440px,92vw)}dialog p{margin:9px 0;font-size:.9rem}dialog::backd
 }
 @media(max-height:480px){.scene{flex-basis:18dvh}.water-toolbar{padding:3px 8px}.water-controls{padding:3px 8px}.overlay>div{padding:7px 12px}.overlay h1{font-size:1.1rem}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+.scene img[hidden]{display:none}
