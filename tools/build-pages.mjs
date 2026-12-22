@@ -9,14 +9,18 @@ await mkdir(out,{recursive:true});
 if((await readdir(out)).length)throw new Error('Output directory must be empty');
 for(const entry of await readdir(source,{withFileTypes:true})){
  if(!entry.isFile()||entry.name==='index.html'||entry.name.startsWith('online-lab.'))continue;
- if(!/\.(mjs|css|svg|webp)$/.test(entry.name))continue;
+ if(!/\.(mjs|css|svg|webp)$/.test(entry.name)&&!['classic.html','water.html'].includes(entry.name))continue;
  await copyFile(join(source,entry.name),join(out,entry.name));
 }
-let html=await readFile(join(source,'index.html'),'utf8');
-html=html.replace(/<button\b[^>]*data-mode="online"[^>]*>.*?<\/button>/s,'');
-html=html.replace('</head>','<style>#accountOpen,.online-panel{display:none!important}.pages-note{padding:8px 16px;text-align:center;background:#20394b;color:#d9f3ff;font:14px system-ui}</style></head>');
-html=html.replace('<body>','<body><div class="pages-note">GitHub Pages · AI 대전 / 로컬 2P / 연습 모드</div>');
-html=html.replace('AI · 로컬 · 온라인 대전','AI · 로컬 · 연습');
-await writeFile(join(out,'index.html'),html);
+// The classic page uses the local server for online play and accounts.
+for(const page of ['classic.html','water.html']){
+ let html=await readFile(join(source,page),'utf8');
+ if(page==='classic.html'){
+  html=html.replace(/<button\b[^>]*data-mode="online"[^>]*>.*?<\/button>/s,'');
+  html=html.replace('</head>','<style>#accountOpen,.online-panel{display:none!important}</style></head>');
+ }
+ await writeFile(join(out,page),html);
+}
+await writeFile(join(out,'index.html'),await readFile(join(source,'index.html')));
 await writeFile(join(out,'.nojekyll'),'');
 console.log('BOMBLINK static site:',out);

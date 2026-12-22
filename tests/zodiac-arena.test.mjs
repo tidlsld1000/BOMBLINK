@@ -42,7 +42,7 @@ test('Snow ends at 90 seconds and the final snow line stays near the mountain fo
 test('New game assets are served and wired into the page',async()=>{
  const server=await startServer({port:0});const root='http://127.0.0.1:'+server.address.port;
  try{
-  const html=await (await fetch(root)).text();assert.match(html,/zodiac-game.mjs/);assert.match(html,/십이지 수전/);
+  const html=await (await fetch(root+'/water.html')).text();assert.match(html,/zodiac-game.mjs/);assert.match(html,/십이지 수전/);
   for(const f of ['zodiac.css','zodiac-game.mjs','zodiac-engine.mjs','zodiac-guardians.webp']){
    const r=await fetch(root+'/'+f);assert.equal(r.status,200,f);assert.ok((await r.arrayBuffer()).byteLength>100);
   }
