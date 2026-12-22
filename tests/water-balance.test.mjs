@@ -25,6 +25,6 @@ test('All blast sizes have the requested lifetimes and persist without shortenin
 test('Water page uses a single village panorama',async()=>{
  const html=await readFile(new URL('../dist/water.html',import.meta.url),'utf8');
  const ui=await readFile(new URL('../dist/zodiac-game.mjs',import.meta.url),'utf8');
- assert.match(html,/winter-festival-village.webp/);assert.match(ui,/drawVillageBackdrop/);
+ assert.match(html,/winter-glacier-village.webp/);assert.match(ui,/drawVillageBackdrop/);
  assert.doesNotMatch(ui,/Mirror adjacent landscape/);
 });

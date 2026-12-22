@@ -48,9 +48,9 @@ test('New glacier art and larger village background are served',async()=>{
  const server=await startServer({port:0});
  try{
   const root='http://127.0.0.1:'+server.address.port;
-  for(const name of ['glacier-arena.mjs','winter-festival-village.webp','village-scene.mjs']){
+  for(const name of ['glacier-arena.mjs','winter-glacier-village.webp','village-scene.mjs']){
    const r=await fetch(root+'/'+name);assert.equal(r.status,200,name);assert.ok((await r.arrayBuffer()).byteLength>100);
   }
-  const html=await (await fetch(root+'/water.html')).text();assert.match(html,/winter-festival-village.webp/);
+  const html=await (await fetch(root+'/water.html')).text();assert.match(html,/winter-glacier-village.webp/);
  }finally{await server.close();}
 });

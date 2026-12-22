@@ -2,11 +2,11 @@ import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,gar
 import {createWaterTexture,drawWaterSurface} from './water-surface.mjs?v=038';
 import {drawArenaSanta,drawSupplyItem,drawBalloon,actionPhase,poseTransform,drawThrowGesture} from './zodiac-animation.mjs?v=038';
 import {OBSTACLES,drawObstacle,drawGlacierRow} from './glacier-arena.mjs?v=038';
-import {drawVillageBackdrop} from './village-scene.mjs?v=039';
+import {drawVillageBackdrop} from './village-scene.mjs?v=041';
 import {drawCastle3D} from './castle.mjs';
 import {drawVillageAccumulation,drawSceneSnowfall} from './winter.mjs';
 import {drawGardenBlock,drawGardenTree} from './garden-arena.mjs';
-import {createYouTubeMusic} from './youtube-music.mjs';
+import {createWinterMusic} from './winter-groove.mjs';
 const $=id=>document.getElementById(id);
 const game=new ZodiacGame(),field=$('field'),fieldContext=field.getContext('2d'),sky=$('villageSnow').getContext('2d');
 let c=fieldContext;
@@ -14,7 +14,7 @@ const villageImage=document.querySelector('.scene img'),skyImage=document.queryS
 let sceneUnits=1200;
 const T=48,atlas=new Image();atlas.src='zodiac-guardians.webp';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const keys=new Set(),touch=new Set(),music=createYouTubeMusic();
+const keys=new Set(),touch=new Set(),music=createWinterMusic();
 const sizeButtons=[...document.querySelectorAll('[data-team-size]')];
 let sound=true,last=0,anim=0,previousState='',uiClock=0,charging=null;
 const waterTexture=createWaterTexture(),waterPattern=fieldContext.createPattern(waterTexture,'repeat');
@@ -256,7 +256,7 @@ function updateUI(){
  }
 }
 function reset(){cancelCharge();game.reset();keys.clear();touch.clear();updateUI();}
-function start(){if(game.state==='ended')reset();if(game.state==='ready')game.start();else if(game.state==='paused')game.pause();music.sync(game.state,sound);updateUI();}
+function start(){if(sound)music.unlock();if(game.state==='ended')reset();if(game.state==='ready')game.start();else if(game.state==='paused')game.pause();music.sync(game.state,sound);updateUI();}
 $('arenaMap').addEventListener('change',()=>{
  if(!game.setMap($('arenaMap').value))return;
  cancelCharge();keys.clear();touch.clear();
@@ -267,7 +267,7 @@ for(const button of sizeButtons)button.addEventListener('click',()=>{
 });
 $('start').onclick=start;$('reset').onclick=reset;$('pause').onclick=()=>{cancelCharge();game.pause();keys.clear();touch.clear();updateUI();};
 $('sound').onclick=()=>{
- sound=!sound;music.sync(game.state,sound);
+ sound=!sound;if(sound)music.unlock();music.sync(game.state,sound);
  $('sound').textContent=sound?'♪ 사운드 끄기':'♪ 사운드 켜기';$('sound').setAttribute('aria-pressed',String(sound));
 };
 const dirs={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3};

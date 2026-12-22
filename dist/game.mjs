@@ -8,12 +8,13 @@ import {initAccounts} from './accounts.mjs';
 import {createDirectionControls} from './touch-controls.mjs';
 import {arenaScaleFor,fitArena,ImpactEffects} from './visual-effects.mjs';
 import {readAudioSettings,saveAudioSettings,SoundEffects} from './audio-settings.mjs';
-import {createYouTubeMusic} from './youtube-music.mjs';
+import {createWinterMusic} from './winter-groove.mjs';
+import {drawVillageLife} from './village-life.mjs';
 const $=id=>document.getElementById(id), ctx=$('arena').getContext('2d'), T=60;
 let options={map:FESTIVAL_MAP,mode:'ai',difficulty:1,skin:0,enemySkin:3,characterAbilities:true},game=new Game(options);
 const audioSettings=readAudioSettings(),soundEffects=new SoundEffects(),impactEffects=new ImpactEffects();
 let muted=audioSettings.muted, audio=null, recorded=false, particles=[], pulseRings=[], keys=new Set(), last=performance.now(), lastHud=0, previewTime=0, settingsLocked=false;
-const christmasMusic=createYouTubeMusic(), reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+const christmasMusic=createWinterMusic(), reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const text=(id,t)=>{$(id).textContent=t};
 const isOnline=()=>options.mode==='online';
@@ -195,12 +196,12 @@ function initSoundSettings(){
   render();input.addEventListener('input',()=>{audioSettings[key]=Number(input.value)/100;render();if(key==='music'){syncMusic();}else if(!audioSettings.effects)soundEffects.stop();saveAudioSettings(audioSettings);});
  }
 }
-function startGame(){if(isOnline()){requestOnline(true);return;}initAudio();game.start();syncMusic();lock(true);overlay();hud();tone(560,.15,'triangle')}
+function startGame(){if(!muted)christmasMusic.unlock();if(isOnline()){requestOnline(true);return;}initAudio();game.start();syncMusic();lock(true);overlay();hud();tone(560,.15,'triangle')}
 function togglePause(){if(isOnline())return;if(game.state==='paused'||game.state==='running'){game.pause();syncMusic();soundEffects.stop();if(game.state==='running')initAudio();keys.clear();touchDirections.clear();overlay();hud()}}
-$('play').onclick=()=>{if(isOnline()){if(game.state==='ended')reset(false);requestOnline(true);return;}if(game.state==='paused'){togglePause();return}if(game.state==='ended'){reset(true);return}startGame()};
+$('play').onclick=()=>{if(!muted)christmasMusic.unlock();if(isOnline()){if(game.state==='ended')reset(false);requestOnline(true);return;}if(game.state==='paused'){togglePause();return}if(game.state==='ended'){reset(true);return}startGame()};
 $('pause').onclick=togglePause;$('restart').onclick=()=>{if(game.state==='running'||game.state==='paused'){if(!confirm('진행 중인 전투를 종료하고 설정으로 돌아갈까요?'))return;}reset(false)};
 $('overSecondary').onclick=()=>{if(isOnline())leaveOnline();else reset(false);};
-$('sound').onclick=()=>{muted=!muted;audioSettings.muted=muted;saveAudioSettings(audioSettings);if(muted){christmasMusic.sync('paused',false);soundEffects.stop();}updateSoundButton();if(!muted){initAudio();tone()}};
+$('sound').onclick=()=>{muted=!muted;audioSettings.muted=muted;saveAudioSettings(audioSettings);if(muted){christmasMusic.sync('paused',false);soundEffects.stop();}updateSoundButton();if(!muted){christmasMusic.unlock();initAudio();tone()}};
 let resumeAfterGuide=false;$('help').onclick=()=>{resumeAfterGuide=!isOnline()&&game.state==='running';if(resumeAfterGuide)togglePause();keys.clear();touchDirections.clear();$('guide').showModal()};$('guideDone').onclick=()=> $('guide').close();$('closeGuide').onclick=()=> $('guide').close();$('guide').addEventListener('close',()=>{if(resumeAfterGuide&&game.state==='paused')togglePause();resumeAfterGuide=false});
 const P1={w:0,d:1,s:2,a:3},AR={arrowup:0,arrowright:1,arrowdown:2,arrowleft:3};
 function direct(team,d){if(isOnline()){online.command('move',{dir:d});return;}const p=game.players[team];p.target=null;game.move(team,d,false)}
@@ -266,6 +267,7 @@ function drawMap(){
   const sky=$('skySnow').getContext('2d');
   sky.clearRect(0,0,1200,440);
   drawSceneSnowfall(sky,previewTime,reducedMotion.matches,world.width,world.height,'sky');
+  drawVillageLife(sky,1200,previewTime,reducedMotion.matches);
   drawSceneSnowfall(ctx,previewTime,reducedMotion.matches,world.width,world.height,'field');
  }else drawSnowfall(ctx,previewTime,reducedMotion.matches,world.width,world.height);
  drawFestiveFlight(ctx,game.state==='ready'?previewTime:game.elapsed,reducedMotion.matches,world.width);
