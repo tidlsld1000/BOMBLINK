@@ -1,5 +1,5 @@
 import {drawFestivalWalls} from './festival.mjs';
-import {drawCastle3D} from './castle.mjs';
+import {drawCastle3D} from './castle.mjs?v=044';
 import {drawWinterGround,drawWinterWalls,drawSnowfall,drawSceneSnowfall,drawVillageAccumulation,drawFestiveFlight} from './winter.mjs';
 import {Game,MATCH_DURATION,coreStepTime,DIRS,teamColors,skins,maps,FESTIVAL_MAP,arenaSize,baseAreasFor,DIR_NAMES,UPGRADE_THRESHOLD,SUPER_UPGRADE_THRESHOLD,CASTLE_MAX_HP,coreTraffic} from './engine.mjs';
 import {animalStyle,drawAnimalCore} from './animals.mjs';
@@ -9,7 +9,7 @@ import {createDirectionControls} from './touch-controls.mjs';
 import {arenaScaleFor,fitArena,ImpactEffects} from './visual-effects.mjs';
 import {readAudioSettings,saveAudioSettings,SoundEffects} from './audio-settings.mjs';
 import {createWinterMusic} from './winter-groove.mjs';
-import {drawVillageLife} from './village-life.mjs';
+import {drawVillageLife} from './village-life.mjs?v=044';
 const $=id=>document.getElementById(id), ctx=$('arena').getContext('2d'), T=60;
 let options={map:FESTIVAL_MAP,mode:'ai',difficulty:1,skin:0,enemySkin:3,characterAbilities:true},game=new Game(options);
 const audioSettings=readAudioSettings(),soundEffects=new SoundEffects(),impactEffects=new ImpactEffects();

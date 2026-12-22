@@ -1,4 +1,24 @@
 // Animated, original canvas characters for the snowy village.
+export const VILLAGE_LIFE_SPEED=.7;
+// Transparent 3D-rendered animation frames, packed by character and pose.
+let peopleAtlas=null;
+if(typeof Image!=='undefined'){
+ peopleAtlas=new Image();
+ peopleAtlas.src=new URL('./village-people.webp',import.meta.url).href;
+}
+export function setVillagePeopleAtlas(image){peopleAtlas=image;}
+function personSprite(c,x,y,row,frame,dir,scale){
+ if(!peopleAtlas||peopleAtlas.complete===false||!(peopleAtlas.naturalWidth||peopleAtlas.width))return false;
+ c.save();c.translate(x,y);
+ // A soft contact shadow keeps the rendered feet on the snow.
+ const shadow=c.createRadialGradient(0,0,1,0,0,19);
+ shadow.addColorStop(0,'#425b8380');shadow.addColorStop(1,'#425b8300');
+ c.save();c.scale(1,.26);c.fillStyle=shadow;c.beginPath();c.arc(0,0,20,0,Math.PI*2);c.fill();c.restore();
+ c.scale(dir,1);
+ c.drawImage(peopleAtlas,frame*224,row*256,224,256,-112*scale,-242*scale,224*scale,256*scale);
+ c.restore();return true;
+}
+const wrap=(n,m)=>((n%m)+m)%m;
 const TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function oval(c,x,y,rx,ry,fill,stroke){
@@ -13,7 +33,9 @@ function glow(c,x,y,r,a,b){
  const g=c.createRadialGradient(x-r*.3,y-r*.4,1,x,y,r);
  g.addColorStop(0,a);g.addColorStop(1,b);return g;
 }
-function child(c,x,y,t,dir,color,throwing){
+function child(c,x,y,t,dir,color,throwing,id,throwProgress){
+ const frame=throwing?8+Math.min(3,Math.floor(throwProgress*4)):wrap(Math.floor(t*1.43*8),8);
+ if(personSprite(c,x,y,id,frame,dir,.36))return;
  const run=t*9,bob=Math.abs(Math.sin(run))*2.4;
  c.save();c.translate(x,y);c.scale(1.55,1.55);oval(c,0,1,13,3,'#657ca555');c.scale(dir,1);c.translate(0,-bob);
  const stride=Math.sin(run)*8;
@@ -54,7 +76,9 @@ function pet(c,x,y,t,dir,cat){
  if(!cat)path(c,[[6,-14],[12,-13]],'#cf4550',2.4);
  c.restore();
 }
-function adult(c,x,y,t,side,color){
+function adult(c,x,y,t,side,color,id){
+ const frame=wrap(Math.floor(t*1.15*8),8);
+ if(personSprite(c,x,y,3+id,frame,side,.38))return;
  c.save();c.translate(x,y);c.scale(side*1.5,1.5);
  const sway=Math.sin(t*2.4)*1.7;
  oval(c,0,2,15,4,'#586d9655');
@@ -107,7 +131,7 @@ function snowman(c,x,y,s){
  c.restore();
 }
 export function drawVillageLife(c,width,time,reduced=false){
- const t=reduced?0:time;
+ const t=reduced?0:time*VILLAGE_LIFE_SPEED;
  snowman(c,width*.12,350,1.35);snowman(c,width*.87,350,1.45);
  // Each child traverses the full village, with independent turning points.
  const kids=[
@@ -122,7 +146,7 @@ export function drawVillageLife(c,width,time,reduced=false){
  const actors=kids.map((k,i)=>({y:positions[i].y,draw:()=>{
   const p=positions[i],cycle=(t*.42+i*.33)%1,throwing=cycle>.56&&cycle<.82;
   const target=positions[(i+1)%3];
-  child(c,p.x,p.y,t+i,throwing?(target.x>=p.x?1:-1):p.dir,k.col,throwing);
+  child(c,p.x,p.y,t+i,throwing?(target.x>=p.x?1:-1):p.dir,k.col,throwing,i,clamp((cycle-.56)/.26,0,1));
   if(cycle>.68&&cycle<.96){
    const f=clamp((cycle-.68)/.28,0,1),q=positions[(i+1)%3];
    const x=p.x+(q.x-p.x)*f,y=p.y-53+(q.y-p.y)*f-30*Math.sin(f*Math.PI);
@@ -136,12 +160,12 @@ export function drawVillageLife(c,width,time,reduced=false){
   actors.push({y,draw:()=>pet(c,x,y,t+i,Math.sin(a)>=0?1:-1,cat)});
  }
  const fx=width*.53,fy=364;
- for(const [dx,dy,side,col] of [
+ for(const [id,[dx,dy,side,col]] of [
   [-28,-6,1,['#cc7354','#8f4036']], [25,-6,-1,['#e1ac58','#9a693e']],
   [-17,10,1,['#668fbc','#3b5c91']], [18,11,-1,['#9b81c0','#63518d']]
- ]){
-  actors.push({y:fy+dy,draw:()=>adult(c,fx+dx,fy+dy,t+dx,side,col)});
+ ].entries()){
+  actors.push({y:fy+dy,draw:()=>adult(c,fx+dx*1.55,fy+dy*1.5,t+dx,side,col,id)});
  }
- actors.push({y:fy+4,draw:()=>fire(c,fx,fy,t)});
+ actors.push({y:fy+4,draw:()=>fire(c,fx,fy,reduced?0:time)});
  actors.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());
 }

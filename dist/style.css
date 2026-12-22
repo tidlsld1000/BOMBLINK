@@ -154,3 +154,5 @@ footer{color:#536f7b;border-top-color:#b6cdd4}
 .snow-status i{display:block;width:clamp(26px,5vw,65px);height:5px;border-radius:5px;background:#57728b;overflow:hidden}
 .snow-status em{display:block;height:100%;width:0;background:#d8f5ff}
 @media(prefers-reduced-motion:reduce){.tree-lights{animation:none}}
+
+.scoreboard .hp{height:22px}

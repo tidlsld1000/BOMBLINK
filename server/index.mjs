@@ -13,7 +13,7 @@ const assets=new Map([
  ['/winter-glacier-village.webp','winter-glacier-village.webp'],['/winter-village.webp','winter-village.webp'],['/winter-sky.svg','winter-sky.svg'],
  ['/festival.mjs','festival.mjs'],['/castle.mjs','castle.mjs'],['/engine.mjs','engine.mjs'],['/game.mjs','game.mjs'],['/winter.mjs','winter.mjs'],['/animals.mjs','animals.mjs'],
  ['/accounts.mjs','accounts.mjs'],['/touch-controls.mjs','touch-controls.mjs'],
- ['/winter-groove.mjs','winter-groove.mjs'],['/village-life.mjs','village-life.mjs'],['/audio-settings.mjs','audio-settings.mjs'],['/visual-effects.mjs','visual-effects.mjs'],
+ ['/winter-groove.mjs','winter-groove.mjs'],['/village-life.mjs','village-life.mjs'],['/village-people.webp','village-people.webp'],['/audio-settings.mjs','audio-settings.mjs'],['/visual-effects.mjs','visual-effects.mjs'],
  ['/online-session.mjs','online-session.mjs'],['/online-lab.html','online-lab.html'],['/online-lab.mjs','online-lab.mjs'],['/online-lab.css','online-lab.css']
 ]);
 const MIME={webp:'image/webp',svg:'image/svg+xml',html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',mjs:'text/javascript; charset=utf-8'};

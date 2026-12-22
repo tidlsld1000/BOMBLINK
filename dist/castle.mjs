@@ -138,8 +138,8 @@ export function drawCastle3D(c,area,team,tile,hp,maxHp,shield=false){
   polygon(c,[[112,py-5],[118,py],[112,py+5]],p.mid,p.deep,.8);
   polygon(c,[[113,py-2],[116,py],[113,py+2]],gold);
  }
- c.fillStyle='#26333d';c.fillRect(35,172,50,4);
- if(hp>0){c.fillStyle=p.mid;c.fillRect(36,173,48*Math.max(0,Math.min(1,hp/maxHp)),2)}
+ c.fillStyle='#26333d';c.fillRect(10,170,100,8);
+ if(hp>0){c.fillStyle=p.mid;c.fillRect(12,172,96*Math.max(0,Math.min(1,hp/maxHp)),4)}
  if(shield){c.strokeStyle='#a8e8ff';c.lineWidth=2;c.strokeRect(2,2,116,176)}
  c.restore();
 }

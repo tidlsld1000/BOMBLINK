@@ -2,8 +2,8 @@ import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,gar
 import {createWaterTexture,drawWaterSurface} from './water-surface.mjs?v=038';
 import {drawArenaSanta,drawSupplyItem,drawBalloon,actionPhase,poseTransform,drawThrowGesture} from './zodiac-animation.mjs?v=038';
 import {OBSTACLES,drawObstacle,drawGlacierRow} from './glacier-arena.mjs?v=038';
-import {drawVillageBackdrop,createVillageLayout} from './village-scene.mjs?v=042';
-import {drawCastle3D} from './castle.mjs';
+import {drawVillageBackdrop,createVillageLayout} from './village-scene.mjs?v=044';
+import {drawCastle3D} from './castle.mjs?v=044';
 import {drawVillageAccumulation,drawSceneSnowfall} from './winter.mjs';
 import {drawGardenBlock,drawGardenTree} from './garden-arena.mjs';
 import {createWinterMusic} from './winter-groove.mjs';
@@ -12,7 +12,7 @@ const game=new ZodiacGame(),field=$('field'),fieldContext=field.getContext('2d')
 let c=fieldContext;
 const villageImage=document.querySelector('.scene img'),skyImage=document.querySelector('.scene .sky');
 let sceneUnits=1200,villageLayout=createVillageLayout();
-const T=48,atlas=new Image();atlas.src='zodiac-guardians.webp';
+const T=48,PLAYER_DISPLAY_SCALE=2,atlas=new Image();atlas.src='zodiac-guardians.webp';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set(),touch=new Set(),music=createWinterMusic();
 const sizeButtons=[...document.querySelectorAll('[data-team-size]')];
@@ -62,7 +62,10 @@ function aimPreview(){
 function guardian(p,t){
  const pos=visualPosition(p,game.elapsed);
  const x=(pos.x+.5)*T,y=(pos.y+.68)*T;
- c.save();c.translate(x,y);c.scale(scaleY/scaleX,1);c.translate(-x,-y);ellipse(c,x,y+8,23,7,'#283f6070');
+ c.save();c.translate(x,y);c.scale(scaleY/scaleX,1);c.translate(-x,-y);
+ // Enlarge the artwork around the feet while retaining the grid collision size.
+ c.save();c.translate(x,y);c.scale(PLAYER_DISPLAY_SCALE,PLAYER_DISPLAY_SCALE);c.translate(-x,-y);
+ ellipse(c,x,y+8,23,7,'#283f6070');
  c.strokeStyle=p.team?'#148a54':'#1686d0';c.lineWidth=3;c.beginPath();c.ellipse(x,y+7,22,7,0,0,Math.PI*2);c.stroke();
  // A fixed arrow marks each team's throw direction.
  const sign=teamThrowDirection(p.team)===1?1:-1;
@@ -78,8 +81,6 @@ function guardian(p,t){
   c.drawImage(atlas,(p.id%4)*cw,Math.floor(p.id/4)*ch,cw,ch,-32,-58,64,58);c.restore();
  }else{ellipse(c,x,y-10,16,16,p.team?'#26996a':'#297dbf');}
  drawThrowGesture(c,p,x,y,phase);
- rounded(c,x-20,y-55,40,5,2,'#34445b');
- rounded(c,x-20,y-55,40*Math.max(0,p.hp/MAX_HP),5,2,p.team?'#57d38c':'#5bbaff');
  if(shocked){
   c.save();c.shadowColor='#62e7ff';c.shadowBlur=12;
   const phase=reduced.matches?0:Math.floor(anim*12);
@@ -90,6 +91,11 @@ function guardian(p,t){
  }
  if(p.ammo){drawBalloon(c,x-32,y-35);}
  if(p.charged){c.save();c.shadowColor='#fff28b';c.shadowBlur=9;bolt(c,x+22,y-40,10,'#ffdc52');c.restore();}
+ c.restore();
+ // Keep the bar visible above the enlarged sprite, including at the top edge.
+ const barY=Math.max(2,y-69*PLAYER_DISPLAY_SCALE);
+ rounded(c,x-40,barY,80,10,4,'#48252c');
+ if(p.hp>0)rounded(c,x-38,barY+2,76*Math.min(1,p.hp/MAX_HP),6,3,'#f04444');
  c.restore();
 }
 function objects(){
