@@ -3,27 +3,71 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a30">
-<title>BOMBLINK · 십이지 수전</title>
-<link rel="stylesheet" href="zodiac.css">
-<link rel="stylesheet" href="mode-select.css">
+<title>BOMBLINK · 물폭탄 게임</title>
+<link rel="stylesheet" href="zodiac.css?v=035">
 </head>
-<body>
-<nav class="game-switch" aria-label="게임 선택"><a class="switch-home" href="./">← 게임 선택</a><a href="classic.html">전환 게임</a><a href="water.html" aria-current="page">물폭탄 게임</a></nav>
-<header class="header"><a href="./" class="brand">BOMB<span>LINK</span></a><span class="version">V0.3.2 · 십이지 수전</span><button id="sound" aria-pressed="false">♪ 사운드 켜기</button></header>
-<main>
-<section class="heading"><div><p class="eyebrow">WINTER ARENA</p><h1>십이지 수전</h1><p>성에서 물풍선을 받아 던지고 번개로 젖은 바닥을 연결하세요.</p></div><div class="clock"><small>남은 시간</small><strong id="timer">01:30</strong></div></section>
-<div class="match-settings"><label for="teamSize">경기 인원</label><select id="teamSize"><option value="1" selected>1 vs 1</option><option value="2">2 vs 2</option><option value="3">3 vs 3</option><option value="4">4 vs 4</option><option value="5">5 vs 5</option><option value="6">6 vs 6</option></select><span>양 팀 동일 인원</span></div>
-<div class="layout">
-<section class="arena">
- <div class="scene"><img src="winter-village.webp" alt="눈 덮인 산골 마을"><img class="sky" src="winter-sky.svg" alt=""><canvas id="villageSnow" width="1200" height="440" aria-label="마을 적설 배경"></canvas><div class="snow-label">마을 적설 <b id="snowPercent">0%</b><span class="meter"><i id="snowBar"></i></span></div></div>
- <div class="arena-head"><span><i class="blue-dot"></i> 블루 팀 <b id="blueTotal">700</b></span><span id="status">대기 중</span><span><i class="green-dot"></i> 그린 팀 <b id="greenTotal">700</b></span></div>
- <div class="field"><canvas id="field" width="1152" height="672" aria-label="24×14 십이지 경기장"></canvas><div id="overlay" class="overlay"><div><p class="eyebrow">ZODIAC WATER ARENA</p><h2 id="overlayTitle">경기 준비</h2><p id="overlayText">블루 팀의 십이지 수호자를 조종하세요.</p><button id="start" class="primary">경기 시작</button></div></div></div>
- <div class="actions"><button id="pause" disabled>Ⅱ 일시 정지</button><button id="reset">↻ 다시 시작</button><span id="selectedInfo">선택 · 쥐</span></div>
- <div class="touch" aria-label="터치 조작"><button data-dir="0">↑</button><div><button data-dir="3">←</button><button data-dir="2">↓</button><button data-dir="1">→</button></div><button id="touchKick" class="primary">물풍선 던지기</button></div>
+<body class="water-game">
+<header class="water-toolbar">
+ <a class="water-brand" href="./">BOMB<span>LINK</span></a>
+ <nav class="quick-nav" aria-label="게임 선택"><a href="./">게임 선택</a><a href="classic.html">전환 게임</a><a href="water.html" aria-current="page">물폭탄</a></nav>
+ <section class="match-settings" aria-label="경기 인원 설정">
+  <strong>경기 인원</strong>
+  <div class="size-options" role="group" aria-label="양 팀 경기 인원">
+   <button type="button" data-team-size="1" aria-pressed="true">1 vs 1</button>
+   <button type="button" data-team-size="2" aria-pressed="false">2 vs 2</button>
+   <button type="button" data-team-size="3" aria-pressed="false">3 vs 3</button>
+   <button type="button" data-team-size="4" aria-pressed="false">4 vs 4</button>
+   <button type="button" data-team-size="5" aria-pressed="false">5 vs 5</button>
+   <button type="button" data-team-size="6" aria-pressed="false">6 vs 6</button>
+  </div>
+  <span id="sizeStatus" class="sr-only">현재 1 vs 1</span>
+ </section>
+ <div class="toolbar-actions"><button id="rosterToggle" aria-controls="rosterPanel" aria-expanded="false">수호자</button><button id="sound" aria-pressed="false">♪ 사운드</button><button id="helpOpen" aria-haspopup="dialog">도움말</button></div>
+</header>
+<main class="water-screen">
+<section class="arena" aria-label="물폭탄 경기장">
+ <div class="scene">
+  <img src="winter-village.webp" alt="눈 덮인 산골 마을"><img class="sky" src="winter-sky.svg" alt="">
+  <canvas id="villageSnow" width="1200" height="440" aria-label="마을 적설 배경"></canvas>
+  <div class="scene-label"><b>십이지 수전</b> <span>V0.3.5</span></div>
+  <div class="snow-label">마을 적설 <b id="snowPercent">0%</b><span class="meter"><i id="snowBar"></i></span></div>
+ </div>
+ <div class="arena-head">
+  <span class="blue-hud">● 블루 팀 <b id="blueTotal">700</b></span>
+  <span class="match-clock"><b id="timer">01:30</b> <small id="status">대기 중</small></span>
+  <span class="green-hud">● 그린 팀 <b id="greenTotal">700</b></span>
+ </div>
+ <div class="field">
+  <canvas id="field" width="1152" height="672" aria-label="십이지 물폭탄 경기장"></canvas>
+  <div class="castle-label blue-castle" aria-hidden="true">블루 성 →</div>
+  <div class="castle-label green-castle" aria-hidden="true">← 그린 성</div>
+  <div id="overlay" class="overlay"><div><p class="eyebrow">ZODIAC WATER ARENA</p><h1 id="overlayTitle">경기 준비</h1><p id="overlayText">성에서 물풍선을 받아 상대 진영으로 던지세요.</p><button id="start" class="primary">경기 시작</button></div></div>
+ </div>
+ <div class="supply-status"><span id="blueSupply">블루 성 → 물풍선 준비</span><span id="greenSupply">그린 성 ← 물풍선 준비</span></div>
+ <footer class="water-controls">
+  <div class="control-actions"><button id="pause" disabled>Ⅱ 정지</button><button id="reset">↻ 다시 시작</button></div>
+  <div class="power-control">
+   <div class="power-caption"><strong>투척 거리</strong><span id="powerText">스페이스바를 누르고 떼세요</span></div>
+   <div id="powerTrack" class="power-track" role="meter" aria-label="투척 힘" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="powerFill"></i><b id="powerNeedle"></b></div>
+   <div class="power-ends"><span>짧게</span><span>멀리</span></div>
+  </div>
+  <div class="control-info"><span id="selectedInfo">선택 · 쥐</span><button id="touchKick" class="primary">누르고 떼기</button></div>
+ </footer>
 </section>
-<aside><h2>블루 팀</h2><p>숫자 키 또는 캐릭터를 눌러 선택</p><div id="blueRoster" class="roster"></div><h2 class="green-title">그린 팀</h2><div id="greenRoster" class="roster"></div></aside>
-</div>
-<section class="guide"><h2>게임 방법</h2><p><b>방향키</b> 이동과 방향 설정 · <b>스페이스바</b> 물풍선 던지기 · <b>1–6</b> 수호자 선택 · <b>P</b> 일시 정지</p><p>양쪽 성에서 4초마다 물풍선이 나옵니다. 아군 성 앞의 물풍선 칸으로 이동해 받아오세요. 물풍선은 4칸을 적시며 물은 15초간 남습니다.</p><p>6초마다 나타나는 번개를 획득하면 다음 물풍선에 전기가 실립니다. 연결된 물은 5초간 감전되고, 전기가 남아 있을 때 새 물이 닿으면 함께 감전됩니다. 전기 위의 모든 수호자는 초당 30 피해를 받습니다.</p><p>수호자별 체력은 700입니다. 90초 후 마을 눈이 산기슭까지 쌓이면 남은 팀 체력으로 승패를 판정합니다.</p></section>
+<aside id="rosterPanel" class="roster-panel" hidden>
+ <div class="panel-head"><strong>수호자 선택</strong><button id="rosterClose" aria-label="수호자 목록 닫기">✕</button></div>
+ <h2>블루 팀</h2><p>숫자 1–6 또는 수호자를 눌러 선택</p><div id="blueRoster" class="roster"></div>
+ <h2 class="green-title">그린 팀</h2><div id="greenRoster" class="roster"></div>
+</aside>
+<div class="touch" aria-label="터치 이동"><button data-dir="0">↑</button><div><button data-dir="3">←</button><button data-dir="2">↓</button><button data-dir="1">→</button></div></div>
 </main>
-<script type="module" src="zodiac-game.mjs"></script>
+<dialog id="helpDialog"><div class="panel-head"><h2>게임 방법</h2><button id="helpClose" aria-label="도움말 닫기">✕</button></div>
+ <p>방향키로 이동하고 아군 성 앞에서 물풍선을 받으세요. 블루 팀은 오른쪽, 그린 팀은 왼쪽 상대 진영으로 던집니다.</p>
+ <p>스페이스바를 누르면 거리 바늘이 왕복합니다. 원하는 거리에 바늘이 왔을 때 떼면 즉시 던집니다. 터치 화면에서는 ‘누르고 떼기’ 버튼을 사용하세요.</p>
+ <p>물은 기본 2×2칸에 최대 15초 남습니다. 산타와 루돌프가 10초마다 양 팀에 무작위 보급품을 떨어뜨립니다. 번개를 주워 던지면 연결된 물에 5초간 전기가 흐르고, 위의 수호자는 초당 30 피해를 받습니다.</p>
+ <p>신발은 10초간 속도 +20%, 주먹은 20초간 물 범위를 1칸씩 늘려 최대 6×6까지 중첩합니다. 물폭탄은 10초간 보급받을 때 두 번 던집니다.</p>
+ <p>망치는 가장 가까운 상대 체력 100을 감소시킵니다. 파란 캡슐은 10초간 방향 반전 또는 속도 -30%를 적용합니다. 빨간 캡슐은 신발, 주먹, 물폭탄 중 서로 다른 두 효과를 적용합니다.</p>
+ <p>성은 4초마다 물풍선을 보급합니다. 경기는 90초이며 눈이 산기슭까지 쌓이면 남은 체력으로 승패를 판정합니다. P 키로 일시 정지합니다.</p>
+</dialog>
+<script type="module" src="zodiac-game.mjs?v=035"></script>
 </body></html>

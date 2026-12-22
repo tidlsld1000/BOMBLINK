@@ -313,3 +313,11 @@ export class ChristmasMusic {
   }
  }
 }
+
+// Shared sleigh artwork for the water arena.
+export function drawSantaSleigh(c,phase=0){
+ for(let i=0;i<8;i++)star(c,-115-i*8,8+Math.sin(phase*.25+i)*5,2+i%2,'#ffe18c');
+ c.save();c.translate(-25,0);santa(c);c.restore();
+ c.save();c.translate(105,-8);deer(c,phase);c.restore();
+ c.beginPath();c.moveTo(14,-19);c.quadraticCurveTo(50,-2,119,-11);c.lineWidth=1.5;c.strokeStyle='#995b49';c.stroke();
+}

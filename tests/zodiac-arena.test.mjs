@@ -60,26 +60,84 @@ test('Defaults to 1 vs 1 and supports every equal team size before play',()=>{
 test('Castles supply balloons periodically and a guardian must collect one before throwing',()=>{
  const g=new ZodiacGame();g.start();g.ai=()=>{};const p=g.players[0];
  assert.equal(g.throwBall(0),false);assert.equal(g.supplies.length,2);
- p.x=2;p.y=6;advance(g,.6);g.collect(p);assert.equal(p.ammo,1);
+ p.x=2;p.y=7;advance(g,.6);g.collect(p);assert.equal(p.ammo,1);
  assert.ok(g.throwBall(0));assert.equal(p.ammo,0);assert.equal(g.throwBall(0),false);
  advance(g,3.4);assert.ok(g.supplies.some(s=>s.team===0));
 });
 test('Electricity lasts five seconds and newly connected water inherits the remaining duration',()=>{
  const g=new ZodiacGame();g.start();g.ai=()=>{};
- g.impact({dx:1,dy:0,charge:true},5,4);
- const original=g.water.get(key(5,4)).electricUntil;assert.equal(original,5);
+ g.impact({team:0,dx:1,dy:0,charge:true},13,4);
+ const original=g.water.get(key(13,4)).electricUntil;assert.equal(original,5);
  advance(g,2);
- g.impact({dx:1,dy:0,charge:false},9,4);
- assert.equal(g.water.get(key(9,4)).electricUntil,original);
- const p=g.players[0];p.x=10;p.y=4;const hp=p.hp;advance(g,1);
+ g.impact({team:0,dx:1,dy:0,charge:false},16,4);
+ assert.equal(g.water.get(key(16,4)).electricUntil,original);
+ const p=g.players[0];p.x=16;p.y=4;const hp=p.hp;advance(g,1);
  assert.ok(Math.abs(p.hp-(hp-30))<1e-6);
- advance(g,2.1);assert.equal(g.water.get(key(9,4)).electric,false);
- const after=p.hp;advance(g,1);assert.equal(p.hp,after);assert.ok(g.water.has(key(9,4)));
+ advance(g,2.1);assert.equal(g.water.get(key(16,4)).electric,false);
+ const after=p.hp;advance(g,1);assert.equal(p.hp,after);assert.ok(g.water.has(key(16,4)));
 });
 test('Balloon impact produces splash or shock events on an opponent tile',()=>{
  const g=new ZodiacGame();g.start();g.ai=()=>{};const p=g.players[0],enemy=g.players[6];
- p.x=5;p.y=3;p.dir=1;p.ammo=1;p.charged=true;enemy.x=7;enemy.y=3;
- assert.ok(g.throwBall(0));advance(g,.3);
- assert.ok(g.events.some(e=>e.type==='shock'&&e.x===7&&e.y===3));
- assert.equal(g.water.get(key(7,3)).electric,true);
+ p.x=5;p.y=3;p.dir=1;p.ammo=1;p.charged=true;enemy.x=15;enemy.y=3;
+ assert.ok(g.throwBall(0,.2));advance(g,.7);
+ assert.ok(g.events.some(e=>e.type==='shock'&&e.x===15&&e.y===3));
+ assert.equal(g.water.get(key(15,3)).electric,true);
+});
+test('Both teams throw only horizontally toward the opposite side regardless of facing',()=>{
+ const g=new ZodiacGame();g.start();g.ai=()=>{};
+ for(const [id,dir,dx] of [[0,0,1],[0,3,1],[6,1,-1],[6,2,-1]]){
+  const p=g.players[id];p.dir=dir;p.ammo=1;p.throwCd=0;
+  assert.ok(g.throwBall(id));const shot=g.shots.at(-1);
+  assert.equal(shot.dx,dx);assert.equal(shot.dy,0);
+ }
+});
+test('Both castles supply their own side at four-second intervals',()=>{
+ const g=new ZodiacGame();g.start();g.ai=()=>{};
+ assert.deepEqual(g.supplies.map(s=>s.team),[0,1]);
+ assert.ok(g.supplies.find(s=>s.team===0).x<12);
+ assert.ok(g.supplies.find(s=>s.team===1).x>12);
+ advance(g,4);
+ assert.equal(g.supplies.filter(s=>s.team===0).length,2);
+ assert.equal(g.supplies.filter(s=>s.team===1).length,2);
+});
+test('Water page exposes all six match choices and castle supply indicators',async()=>{
+ const html=await readFile(new URL('../dist/water.html',import.meta.url),'utf8');
+ for(let n=1;n<=6;n++)assert.match(html,new RegExp('data-team-size="'+n+'"'));
+ assert.match(html,/id="blueSupply"/);assert.match(html,/id="greenSupply"/);
+});
+test('Charge sweeps from short to long and back while held',async()=>{
+ const {chargePower}=await import('../dist/zodiac-engine.mjs');
+ assert.equal(chargePower(0),0);assert.equal(chargePower(1.15),1);
+ assert.ok(Math.abs(chargePower(1.725)-.5)<1e-9);assert.equal(chargePower(2.3),0);
+});
+test('Power selects the landing distance exclusively in enemy territory for both teams',()=>{
+ const g=new ZodiacGame();g.start();g.ai=()=>{};
+ for(const id of [0,6]){
+  const p=g.players[id];const targets=g.throwTargets(id);
+  assert.ok(targets.length>1);
+  for(const power of [0,.25,.5,.75,1]){
+   p.ammo=1;p.throwCd=0;assert.ok(g.throwBall(id,power));
+   const shot=g.shots.at(-1),target=targets[Math.round(power*(targets.length-1))];
+   assert.equal(shot.targetX,target.x);assert.equal(shot.targetY,p.y);
+   assert.ok(id===0?shot.targetX>=13:shot.targetX<=10);
+  }
+ }
+ advance(g,2);
+ for(const w of g.water.values())assert.ok(w.x<=10||w.x>=13);
+});
+test('Splash cannot wet the thrower side, including when landing near the center',()=>{
+ const g=new ZodiacGame();g.start();g.ai=()=>{};
+ g.impact({team:0,dx:1,dy:0,charge:true},13,4);
+ assert.ok([...g.water.values()].every(w=>w.x>=13));
+ const before=g.water.size;g.impact({team:0,dx:1,dy:0},5,4);
+ assert.equal(g.water.size,before);
+ const p=g.players[0];p.x=23;p.y=0;p.ammo=1;
+ assert.equal(g.throwBall(0,1),false);assert.equal(p.ammo,1);
+});
+test('Full-screen water page provides a charge meter and touch release control',async()=>{
+ const html=await readFile(new URL('../dist/water.html',import.meta.url),'utf8');
+ const css=await readFile(new URL('../dist/zodiac.css',import.meta.url),'utf8');
+ const ui=await readFile(new URL('../dist/zodiac-game.mjs',import.meta.url),'utf8');
+ assert.match(html,/id="powerTrack"/);assert.match(html,/id="touchKick"/);
+ assert.match(css,/height:100dvh/);assert.match(ui,/releaseCharge\(\)/);
 });

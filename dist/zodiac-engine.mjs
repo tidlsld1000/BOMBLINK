@@ -1,6 +1,17 @@
 // Local water arena simulation.
 export const WIDTH=24, HEIGHT=14, DURATION=90, MAX_HP=700, WATER_LIFE=15, ELECTRIC_LIFE=5, ELECTRIC_DPS=30;
 export const SUPPLY_INTERVAL=4, MAX_SUPPLIES=2;
+export const SANTA_INTERVAL=10, SANTA_DURATION=4;
+export const ITEM_TYPES=['shoes','fist','balloon','hammer','blue','red'];
+const pick=(items,random)=>items[Math.min(items.length-1,Math.floor(random()*items.length))];
+// Project a three-dimensional flight path onto the arena canvas in tile units.
+export function flightPoint(flight,f){
+ const ease=f*f*(3-2*f),x=flight.direction>0?-3+ease*(WIDTH+6):WIDTH+3-ease*(WIDTH+6);
+ const y0=1+flight.y0*(HEIGHT-2),y1=1+flight.y1*(HEIGHT-2);
+ const z=flight.z0+(flight.z1-flight.z0)*f;
+ return {x,y:y0+(y1-y0)*f,z:.5+z*1.6+Math.sin(f*Math.PI)*.45};
+}
+export const blastSize=(p,time)=>p.fistUntil>time?Math.min(6,2+p.fistStacks):2;
 export const DIRECTIONS=[[0,-1],[1,0],[0,1],[-1,0]];
 export const GUARDIANS=[
  ['쥐','Rat'],['소','Ox'],['호랑이','Tiger'],['토끼','Rabbit'],['용','Dragon'],['뱀','Snake'],
@@ -12,7 +23,15 @@ export const castleArea=team=>({x:team?22:0,y:5,w:2,h:4});
 export const castleTile=(x,y)=>(x<=1||x>=22)&&y>=5&&y<=8;
 export const wall=(x,y)=>!inside(x,y)||castleTile(x,y)||((x===11||x===12)&&![3,10].includes(y));
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
-const dirTo=(a,b)=>Math.abs(b.x-a.x)>Math.abs(b.y-a.y)?(b.x>a.x?1:3):(b.y>a.y?2:0);
+// Throws always travel toward the opposing side, independently of movement facing.
+export const teamThrowDirection=team=>team===0?1:3;
+export const enemyTerritory=(team,x)=>team===0?x>=13:x<=10;
+// A triangular wave sweeps from short to long and back while the key is held.
+export function chargePower(seconds){
+ const phase=Math.max(0,seconds)/1.15%2;
+ return phase<=1?phase:2-phase;
+}
+const inThrowLine=(p,q)=>p.y===q.y&&enemyTerritory(p.team,q.x)&&(q.x-p.x)*(p.team===0?1:-1)>0;
 const neighbors=(x,y)=>DIRECTIONS.map(([dx,dy])=>[x+dx,y+dy]);
 export class ZodiacGame {
  constructor({random=Math.random,teamSize=1}={}){this.random=random;this.teamSize=this.validSize(teamSize);this.reset();}
@@ -23,10 +42,11 @@ export class ZodiacGame {
   this.players=GUARDIANS.map(([name,english],id)=>{
    const team=id<6?0:1,slot=id%6,active=slot<this.teamSize;
    const y=this.teamSize===1?7:Math.round(2+slot*10/(this.teamSize-1));
-   return {id,name,english,team,active,x:team?20:3,y,hp:active?MAX_HP:0,dir:team?3:1,moveCd:0,throwCd:0,charged:false,ammo:0};
+   return {id,name,english,team,active,x:team?20:3,y,hp:active?MAX_HP:0,dir:team?3:1,moveCd:0,throwCd:0,charged:false,ammo:0,speedUntil:0,fistUntil:0,fistStacks:0,doubleUntil:0,reverseUntil:0,slowUntil:0};
   });
   this.water=new Map();this.lightning=[];this.shots=[];this.supplies=[];this.events=[];
   this.nextLightning=6;this.nextSupply=[SUPPLY_INTERVAL,SUPPLY_INTERVAL];this.serial=0;
+  this.items=[];this.flight=null;this.nextSanta=SANTA_INTERVAL;this.actions=[];
   this.spawnSupply(0);this.spawnSupply(1);
  }
  start(){if(this.state==='ready')this.state='running';}
@@ -37,7 +57,7 @@ export class ZodiacGame {
  spawnSupply(team){
   // Each castle sends a balloon to its two adjacent collection tiles.
   const x=team?21:2;
-  for(const y of [6,7]){
+  for(const y of [7,6]){
    if(!this.supplies.some(s=>s.team===team&&s.y===y)){
     this.supplies.push({team,x,y,at:this.elapsed});return true;
    }
@@ -46,15 +66,48 @@ export class ZodiacGame {
  }
  collect(p){
   const i=this.supplies.findIndex(s=>s.team===p.team&&s.x===p.x&&s.y===p.y&&this.elapsed-s.at>=.6);
-  if(i>=0&&!p.ammo){this.supplies.splice(i,1);p.ammo=1;this.event('supply',p.x,p.y);}
+  if(i>=0&&!p.ammo){this.supplies.splice(i,1);p.ammo=p.doubleUntil>this.elapsed?2:1;this.event('supply',p.x,p.y);}
   const j=this.lightning.findIndex(l=>l.x===p.x&&l.y===p.y);
   if(j>=0&&!p.charged){this.lightning.splice(j,1);p.charged=true;this.event('pickup',p.x,p.y);}
+  const k=this.items.findIndex(item=>item.team===p.team&&item.x===p.x&&item.y===p.y&&this.elapsed-item.at>=.8);
+  if(k>=0){const [item]=this.items.splice(k,1);this.applyItem(p,item.type);this.event('item',p.x,p.y);}
+ }
+ applyItem(p,type){
+  const now=this.elapsed;
+  if(type==='shoes')p.speedUntil=now+10;
+  if(type==='fist'){p.fistStacks=Math.min(4,(p.fistUntil>now?p.fistStacks:0)+1);p.fistUntil=now+20;}
+  if(type==='balloon'){p.doubleUntil=now+10;if(p.ammo>0)p.ammo=2;}
+  if(type==='hammer'){
+   const enemy=this.players.filter(q=>q.team!==p.team&&q.hp>0).sort((a,b)=>distance(p,a)-distance(p,b)||a.id-b.id)[0];
+   if(enemy){enemy.hp=Math.max(0,enemy.hp-100);this.event('hammer',enemy.x,enemy.y);if(!enemy.hp)this.event('down',enemy.x,enemy.y);}
+  }
+  if(type==='blue'){
+   if(this.random()<.5)p.reverseUntil=now+10;else p.slowUntil=now+10;
+  }
+  if(type==='red'){
+   const choices=['shoes','fist','balloon'],first=pick(choices,this.random);
+   const second=pick(choices.filter(t=>t!==first),this.random);
+   this.applyItem(p,first);this.applyItem(p,second);
+  }
+ }
+ startSanta(){
+  const direction=this.random()<.5?1:-1;
+  this.flight={start:this.elapsed,direction,y0:this.random(),y1:this.random(),z0:this.random(),z1:this.random(),dropped:false};
+ }
+ dropItems(){
+  for(const team of [0,1]){
+   const spots=[];
+   for(let y=1;y<HEIGHT-1;y++)for(let x=team?13:2;x<=(team?21:10);x++)
+    if(!wall(x,y)&&!this.occupied(x,y,-1)&&!this.items.some(i=>i.x===x&&i.y===y))spots.push({x,y});
+   if(spots.length){const spot=pick(spots,this.random);this.items.push({...spot,team,type:pick(ITEM_TYPES,this.random),at:this.elapsed,from:flightPoint(this.flight,.5)});}
+  }
  }
  move(id,dir){
   const p=this.players[id];if(this.state!=='running'||!p||p.hp<=0||p.moveCd>0||!DIRECTIONS[dir])return false;
+  if(p.reverseUntil>this.elapsed)dir=(dir+2)%4;
   p.dir=dir;const [dx,dy]=DIRECTIONS[dir],x=p.x+dx,y=p.y+dy;
   if(wall(x,y)||this.occupied(x,y,id)){p.moveCd=.1;return false;}
-  p.x=x;p.y=y;p.moveCd=.22;this.collect(p);return true;
+  p.x=x;p.y=y;p.moveCd=.22/(p.speedUntil>this.elapsed?1.2:1)/(p.slowUntil>this.elapsed ? .7 : 1);this.collect(p);return true;
  }
  spawnLightning(){
   const spots=[];
@@ -62,25 +115,51 @@ export class ZodiacGame {
    if(!wall(x,y)&&!this.occupied(x,y,-1)&&!this.lightning.some(l=>l.x===x&&l.y===y))spots.push({x,y});
   if(spots.length){const s=spots[Math.min(spots.length-1,Math.floor(this.random()*spots.length))];this.lightning.push({...s,expires:this.elapsed+18});}
  }
- throwBall(id){
+ throwTargets(id){
+  const p=this.players[id];if(!p||p.hp<=0)return [];
+  const sign=p.team===0?1:-1,targets=[];
+  for(let x=p.x+sign;inside(x,p.y);x+=sign){
+   if(enemyTerritory(p.team,x)&&!wall(x,p.y))targets.push({x,y:p.y,distance:Math.abs(x-p.x)});
+  }
+  return targets;
+ }
+ throwBall(id,power=.5){
   const p=this.players[id];if(this.state!=='running'||!p||p.hp<=0||p.throwCd>0||!p.ammo)return false;
-  const [dx,dy]=DIRECTIONS[p.dir];p.throwCd=1.25;p.ammo=0;
-  this.shots.push({id:++this.serial,owner:id,x:p.x,y:p.y,dx,dy,steps:0,charge:p.charged,clock:0,lastX:p.x,lastY:p.y});
+  const targets=this.throwTargets(id);if(!targets.length)return false;
+  const fraction=Number.isFinite(power)?Math.max(0,Math.min(1,power)):.5;
+  const target=targets[Math.round(fraction*(targets.length-1))];
+  const [dx,dy]=DIRECTIONS[teamThrowDirection(p.team)];p.throwCd=1.25;p.ammo--;
+  this.actions.push({owner:id,at:this.elapsed});
+  this.shots.push({id:++this.serial,owner:id,team:p.team,x:p.x,y:p.y,dx,dy,targetX:target.x,targetY:target.y,
+   distance:target.distance,steps:0,charge:p.charged,size:blastSize(p,this.elapsed),clock:0});
   p.charged=false;this.event('throw',p.x,p.y);return true;
  }
  kick(id){return this.throwBall(id);}
  impact(shot,x,y){
-  if(wall(x,y))return;
+  if(wall(x,y)||!Number.isInteger(shot.team)||!enemyTerritory(shot.team,x))return;
+  // Shift the square at edges and obstacles so every impact has its full area.
+  const size=Math.max(2,Math.min(6,Math.round(shot.size||2)));
+  let best=null,score=Infinity;
+  for(let top=0;top<=HEIGHT-size;top++)for(let left=0;left<=WIDTH-size;left++){
+   let valid=true;
+   for(let b=top;b<top+size&&valid;b++)for(let a=left;a<left+size;a++)
+    if(wall(a,b)||!enemyTerritory(shot.team,a)){valid=false;break;}
+   if(!valid)continue;
+   const cx=left+(size-1)/2,cy=top+(size-1)/2;
+   const nearestX=Math.max(left,Math.min(left+size-1,x)),nearestY=Math.max(top,Math.min(top+size-1,y));
+   const cost=((nearestX-x)**2+(nearestY-y)**2)*100+(cx-x)**2+(cy-y)**2;
+   if(cost<score){score=cost;best=[left,top];}
+  }
+  if(!best)return;
   const cells=[];
-  for(let i=0;i<4;i++){const a=x+shot.dx*i,b=y+shot.dy*i;if(wall(a,b))break;cells.push([a,b]);}
-  for(let i=1;cells.length<4&&i<4;i++){const a=x-shot.dx*i,b=y-shot.dy*i;if(wall(a,b))break;cells.push([a,b]);}
+  for(let b=best[1];b<best[1]+size;b++)for(let a=best[0];a<best[0]+size;a++)cells.push([a,b]);
   for(const [a,b] of cells){
    const k=key(a,b),old=this.water.get(k);
    this.water.set(k,{x:a,y:b,expires:this.elapsed+WATER_LIFE,electricUntil:old?.electricUntil??0,electric:(old?.electricUntil??0)>this.elapsed});
   }
   // New water touching a live electric tile inherits its remaining time.
   this.energize(cells,shot.charge?this.elapsed+ELECTRIC_LIFE:0);
-  this.event(shot.charge?'shock':'splash',x,y);
+  this.events.push({type:shot.charge?'shock':'splash',x,y,at:this.elapsed,cells,size});
  }
  energize(cells,until=this.elapsed+ELECTRIC_LIFE){
   const queue=cells.map(([x,y])=>[x,y]),seen=new Set(),connected=[];
@@ -116,6 +195,10 @@ export class ZodiacGame {
    const d=this.route(p,(x,y)=>!this.water.get(key(x,y))?.electric);
    if(d!==null){this.move(p.id,d);return;}
   }
+  if(this.items.some(item=>item.team===p.team&&this.elapsed-item.at>=.8)){
+   const d=this.route(p,(x,y)=>this.items.some(item=>item.team===p.team&&item.x===x&&item.y===y&&this.elapsed-item.at>=.8));
+   if(d!==null){this.move(p.id,d);return;}
+  }
   if(!p.ammo){
    this.collect(p);if(!p.ammo){
     const d=this.route(p,(x,y)=>this.supplies.some(s=>s.team===p.team&&s.x===x&&s.y===y&&this.elapsed-s.at>=.6));
@@ -126,9 +209,14 @@ export class ZodiacGame {
    const d=this.route(p,(x,y)=>this.lightning.some(l=>l.x===x&&l.y===y));
    if(d!==null){this.move(p.id,d);return;}
   }
-  const aligned=enemies.filter(q=>(q.x===p.x||q.y===p.y)&&distance(p,q)<=8).sort((a,b)=>distance(p,a)-distance(p,b));
-  if(aligned.length){p.dir=dirTo(p,aligned[0]);this.throwBall(p.id);return;}
-  const d=this.route(p,(x,y)=>enemies.some(q=>(q.x===x||q.y===y)&&Math.abs(q.x-x)+Math.abs(q.y-y)<=7));
+  const aligned=enemies.filter(q=>inThrowLine(p,q)).sort((a,b)=>distance(p,a)-distance(p,b));
+  if(aligned.length){
+   const targets=this.throwTargets(p.id),target=aligned[0];
+   const index=targets.findIndex(t=>t.x===target.x);
+   if(index>=0)this.throwBall(p.id,targets.length===1?0:index/(targets.length-1));
+   return;
+  }
+  const d=this.route(p,(x,y)=>enemies.some(q=>inThrowLine({...p,x,y},q)));
   if(d!==null)this.move(p.id,d);
  }
  step(dt,control={}){
@@ -142,21 +230,26 @@ export class ZodiacGame {
     this.collect(p);
     if(p.id===this.selected){
      if(Number.isInteger(control.dir))this.move(p.id,control.dir);
-     if(control.throw||control.kick)this.throwBall(p.id);
+     if(control.throw||control.kick)this.throwBall(p.id,control.power??.5);
     }else this.ai(p);
    }
+   while(this.elapsed+1e-8>=this.nextSanta){this.startSanta();this.nextSanta+=SANTA_INTERVAL;}
+   if(this.flight){
+    const progress=(this.elapsed-this.flight.start)/SANTA_DURATION;
+    if(progress>=.5&&!this.flight.dropped){this.dropItems();this.flight.dropped=true;}
+    if(progress>=1)this.flight=null;
+   }
+   this.actions=this.actions.filter(a=>this.elapsed-a.at<.7);
+   for(const p of this.players)if(p.doubleUntil<=this.elapsed&&p.ammo>1)p.ammo=1;
    for(let team=0;team<2;team++)while(this.elapsed+1e-8>=this.nextSupply[team]){this.spawnSupply(team);this.nextSupply[team]+=SUPPLY_INTERVAL;}
    while(this.elapsed+1e-8>=this.nextLightning){this.spawnLightning();this.nextLightning+=6;}
    this.lightning=this.lightning.filter(l=>l.expires>this.elapsed);
    for(const s of this.shots){
     if(s.done)continue;s.clock+=t;
-    while(s.clock>=.11&&!s.done){
-     s.clock-=.11;const nx=s.x+s.dx,ny=s.y+s.dy;
-     if(!inside(nx,ny)){this.impact(s,s.lastX,s.lastY);s.done=true;break;}
-     s.x=nx;s.y=ny;s.steps++;
-     if(!wall(nx,ny)){s.lastX=nx;s.lastY=ny;}
-     const hit=this.players.some(p=>p.hp>0&&p.team!==this.players[s.owner].team&&p.x===nx&&p.y===ny);
-     if(!wall(nx,ny)&&(hit||s.steps>=8)){this.impact(s,nx,ny);s.done=true;}
+    while(s.clock>=.065&&!s.done){
+     s.clock-=.065;s.x+=s.dx;s.y+=s.dy;s.steps++;
+     // The balloon travels in the air and splashes only at its selected enemy-side landing tile.
+     if(s.x===s.targetX&&s.y===s.targetY){this.impact(s,s.x,s.y);s.done=true;}
     }
    }
    this.shots=this.shots.filter(s=>!s.done);

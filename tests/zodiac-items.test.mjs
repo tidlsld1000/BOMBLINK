@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ZodiacGame,WIDTH,HEIGHT,wall,enemyTerritory,blastSize,flightPoint,ITEM_TYPES} from '../dist/zodiac-engine.mjs';
+import {actionPhase,ITEM_STYLE} from '../dist/zodiac-animation.mjs';
+const fresh=(random=()=>.4)=>{const g=new ZodiacGame({random});g.start();g.ai=()=>{};return g;};
+const advance=(g,s)=>{for(let i=0;i<Math.round(s/.05);i++)g.step(.05);};
+test('Every valid landing produces a complete enemy-side square at every size',()=>{
+ const g=fresh();
+ for(const team of [0,1])for(let size=2;size<=6;size++)for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
+  if(wall(x,y)||!enemyTerritory(team,x))continue;
+  g.water.clear();g.impact({team,size,charge:false},x,y);
+  assert.equal(g.water.size,size*size);
+  const cells=[...g.water.values()],xs=cells.map(c=>c.x),ys=cells.map(c=>c.y);
+  assert.equal(Math.max(...xs)-Math.min(...xs)+1,size);
+  assert.equal(Math.max(...ys)-Math.min(...ys)+1,size);
+  assert.ok(cells.every(c=>!wall(c.x,c.y)&&enemyTerritory(team,c.x)));
+ }
+});
+test('Fists stack up to six, refresh and expire; throws snapshot size',()=>{
+ const g=fresh(),p=g.players[0];
+ for(let n=1;n<=6;n++){g.applyItem(p,'fist');assert.equal(blastSize(p,g.elapsed),Math.min(6,2+n));}
+ p.ammo=1;assert.ok(g.throwBall(0));assert.equal(g.shots[0].size,6);
+ advance(g,20.05);assert.equal(blastSize(p,g.elapsed),2);
+ g.applyItem(p,'fist');assert.equal(blastSize(p,g.elapsed),3);
+});
+test('Shoes and blue capsules modify movement and expire',()=>{
+ const g=fresh(),p=g.players[0];p.x=4;p.y=2;
+ g.applyItem(p,'shoes');assert.ok(g.move(0,1));assert.ok(Math.abs(p.moveCd-.22/1.2)<1e-8);
+ g.applyItem(p,'blue');p.moveCd=0;const x=p.x;assert.ok(g.move(0,1));assert.equal(p.x,x-1);
+ g.random=()=>.9;g.applyItem(p,'blue');p.moveCd=0;assert.ok(g.move(0,1));
+ assert.ok(Math.abs(p.moveCd-.22/1.2/.7)<1e-8);
+ advance(g,10.05);p.moveCd=0;assert.ok(g.move(0,1));assert.ok(Math.abs(p.moveCd-.22)<1e-8);
+});
+test('Balloon buff grants two throws per supply for ten seconds',()=>{
+ const g=fresh(),p=g.players[0];g.applyItem(p,'balloon');p.x=2;p.y=7;
+ advance(g,.6);g.collect(p);assert.equal(p.ammo,2);
+ assert.ok(g.throwBall(0));assert.equal(p.ammo,1);p.throwCd=0;assert.ok(g.throwBall(0));assert.equal(p.ammo,0);
+ p.ammo=2;advance(g,10);assert.equal(p.ammo,1);
+});
+test('Hammer targets the nearest enemy and red capsule grants two distinct effects',()=>{
+ const g=fresh(),p=g.players[0],enemy=g.players[6];
+ g.applyItem(p,'hammer');assert.equal(enemy.hp,600);
+ const calls=[],apply=g.applyItem.bind(g);g.applyItem=(p,t)=>{if(t!=='red')calls.push(t);apply(p,t);};
+ apply(p,'red');assert.equal(calls.length,2);assert.notEqual(calls[0],calls[1]);
+ assert.ok(calls.every(t=>['shoes','fist','balloon'].includes(t)));
+});
+test('Santa crosses every ten seconds and drops one item for each team per crossing',()=>{
+ const g=fresh();advance(g,9.95);assert.equal(g.flight,null);assert.equal(g.items.length,0);
+ advance(g,.05);assert.ok(g.flight);assert.ok(flightPoint(g.flight,0).x<0);
+ advance(g,2);assert.equal(g.items.length,2);assert.deepEqual(g.items.map(i=>i.team),[0,1]);
+ assert.ok(g.items.every(i=>ITEM_TYPES.includes(i.type)&&!wall(i.x,i.y)));
+ advance(g,2.05);assert.equal(g.flight,null);
+ advance(g,8);assert.equal(g.items.length,4);
+ assert.equal(Object.keys(ITEM_STYLE).length,6);
+});
+test('Throw poses are attached to the throwing guardian and expire',()=>{
+ const g=fresh();g.players[0].ammo=1;g.throwBall(0);
+ assert.equal(actionPhase(g.actions,0,0),0);assert.equal(actionPhase(g.actions,6,0),null);
+ advance(g,.75);assert.equal(actionPhase(g.actions,0,g.elapsed),null);
+});

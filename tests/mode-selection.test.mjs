@@ -17,7 +17,7 @@ test('Game selector links to both playable pages and each has navigation',async(
    const html=await r.text();assert.match(html,/aria-label="게임 선택"/);assert.match(html,/aria-current="page"/);
   }
   assert.match(await (await fetch(base+'/classic.html')).text(),/src="game.mjs"/);
-  assert.match(await (await fetch(base+'/water.html')).text(),/src="zodiac-game.mjs"/);
+  assert.match(await (await fetch(base+'/water.html')).text(),/src="zodiac-game\.mjs(?:\?[^"]*)?"/);
   for(const asset of ['mode-select.css','classic-preview.svg'])assert.equal((await fetch(base+'/'+asset)).status,200);
  }finally{await server.close();}
 });
