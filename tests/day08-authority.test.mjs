@@ -18,7 +18,7 @@ function match(t,map=0){
 test('Server assigns two identities and starts a server-owned local game',()=>{
  const t=make(),r=match(t,5);
  assert.equal(t.a.c.team,0);assert.equal(t.b.c.team,1);assert.equal(r.game.map.eng,'CANDY CANE SQUARE');
- assert.equal(r.game.mode,'local');assert.equal(r.game.state,'running');assert.deepEqual(r.game.hp,[1500,1500]);
+ assert.equal(r.game.mode,'local');assert.equal(r.game.state,'running');assert.deepEqual(r.game.hp,[700,700]);
  assert.equal(r.game.players[1].ability.maxEnergy,6);
  assert.ok(t.b.log.some(m=>m.type==='snapshot'&&m.map===5));
 });
@@ -37,10 +37,10 @@ test('Commands cannot spoof team, HP, coordinates or replay sequence',()=>{
  const t=make(),r=match(t),g=r.game;
  assert.equal(t.service.receive(t.a.c,{type:'input',seq:1,command:'move',dir:1,team:1}),false);
  assert.equal(t.service.receive(t.a.c,{type:'input',seq:1,command:'move',dir:1,x:12,y:4}),false);
- assert.equal(t.service.receive(t.a.c,{type:'snapshot',hp:[1500,0]}),false);
+ assert.equal(t.service.receive(t.a.c,{type:'snapshot',hp:[700,0]}),false);
  assert.equal(t.service.receive(t.a.c,{type:'input',seq:1,command:'move',dir:4}),false);
  assert.equal(t.service.receive(t.a.c,{type:'input',seq:1,command:'move',dir:1}),true);
- assert.equal(g.players[0].x,3);assert.equal(g.players[1].x,12);assert.deepEqual(g.hp,[1500,1500]);
+ assert.equal(g.players[0].x,3);assert.equal(g.players[1].x,12);assert.deepEqual(g.hp,[700,700]);
  assert.equal(t.service.receive(t.a.c,{type:'input',seq:1,command:'move',dir:1}),false);
  assert.equal(g.players[0].x,3);
 });
@@ -59,14 +59,14 @@ test('Server respects energy, movement, gates and cooldowns',()=>{
  t.service.receive(t.b.c,{type:'input',seq:2,command:'guide'});assert.equal(p.energy,5);
  t.service.receive(t.b.c,{type:'input',seq:3,command:'dash'});assert.equal(p.x,9);assert.ok(p.dash>0);
  const x=p.x;t.service.receive(t.b.c,{type:'input',seq:4,command:'dash'});assert.equal(p.x,x);
- assert.deepEqual(g.hp,[1500,1500]);
+ assert.deepEqual(g.hp,[700,700]);
 });
 test('Server ticks, spawns, ends match and publishes detached snapshots',()=>{
  const t=make(),r=match(t);const first=t.service.snapshot(r);
  first.hp[0]=0;first.players[0].ability.maxEnergy=100;
- assert.deepEqual(r.game.hp,[1500,1500]);assert.equal(r.game.players[0].ability.maxEnergy,5);
+ assert.deepEqual(r.game.hp,[700,700]);assert.equal(r.game.players[0].ability.maxEnergy,5);
  for(let i=0;i<30;i++)t.service.step(.05);
- assert.ok(r.game.time<149);assert.ok(r.game.cores.length>0);
+ assert.ok(r.game.time<90);assert.ok(r.game.cores.length>0);
  assert.ok(t.a.log.some(m=>m.type==='snapshot'&&m.tick>=20));
  r.game.hp[1]=0;t.service.step(.05);
  assert.equal(r.game.state,'ended');assert.equal(r.game.winner,0);assert.equal(r.endReason,'match_complete');

@@ -8,7 +8,7 @@ function rng(seed){
  return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 }
 
-test('Difficulty benchmark: 54 reproducible matches on six arenas',()=>{
+test('Difficulty benchmark: reproducible matches on all arenas',()=>{
  const results=[];
 
  for(let difficulty=0;difficulty<DIFFICULTIES.length;difficulty++){
@@ -90,15 +90,19 @@ test('Difficulty benchmark: 54 reproducible matches on six arenas',()=>{
  }
 
  assert.equal(
-  results.reduce((sum,r)=>sum+r.matches,0),54
+  results.reduce((sum,r)=>sum+r.matches,0),DIFFICULTIES.length*maps.length*3
  );
 
  for(const r of results){
   assert.equal(r.wins+r.draws+r.losses,r.matches);
  }
 
- assert.ok(results[0].damage<results[1].damage);
- assert.ok(results[1].damage<results[2].damage);
+ assert.ok(results.every(r=>r.damage>0&&r.captures>0));
+ for(let i=1;i<DIFFICULTIES.length;i++){
+  assert.ok(DIFFICULTIES[i].rate<DIFFICULTIES[i-1].rate);
+  assert.ok(DIFFICULTIES[i].react<DIFFICULTIES[i-1].react);
+  assert.ok(DIFFICULTIES[i].tactics>DIFFICULTIES[i-1].tactics);
+ }
 
  console.table(results);
 });

@@ -1,3 +1,4 @@
+import {drawFestivalGround} from './festival.mjs';
 // Original festive illustrations, drawn directly on the game's canvas.
 // Decoration is strictly visual: use exactly the existing wall coordinates.
 const WORLD_W=900,WORLD_H=540,TILE=60;
@@ -46,6 +47,7 @@ function snowman(c,x,y,seed){
  c.restore();
 }
 export function drawWinterGround(c,map){
+ if(map?.winterTheme==='festival'){drawFestivalGround(c,map.width,map.height);return;}
  const theme=map?.winterTheme;
  c.fillStyle=theme==='candy'?'#eddbe4':theme==='village'?'#bcdbe9':'#d9e8ee';c.fillRect(0,0,WORLD_W,WORLD_H);
  const ice=theme==='candy'?['#fff2f5','#fff9fa','#fce8ef','#fff6fa']:theme==='village'?['#e0f1fa','#f4fbff','#e8f5fc','#effaff']:['#eef6fa','#f7fbfd','#f1f8fb','#fbfdff'];
@@ -109,18 +111,85 @@ export function drawCastleSnow(c,x,y,w,t){
  c.restore();
 }
 const flakes=Array.from({length:85},(_,i)=>({x:hash(i+820)*WORLD_W,y:hash(i+3478)*WORLD_H,r:1.5+hash(i+333)*2.9,v:11+hash(i+409)*23,phase:hash(i+92)*TAU,alpha:.52+hash(i+432)*.36}));
-export function snowfallPositions(t,reduced=false){
- return flakes.slice(0,reduced?34:flakes.length).map(f=>({...f,x:((f.x+(reduced?0:Math.sin(t*.55+f.phase)*25+t*5))%WORLD_W+WORLD_W)%WORLD_W,y:(f.y+(reduced?0:t*f.v))%WORLD_H}));
+export function snowfallPositions(t,reduced=false,width=WORLD_W,height=WORLD_H){
+ return flakes.slice(0,reduced?34:flakes.length).map(f=>({...f,x:((f.x*width/WORLD_W+(reduced?0:Math.sin(t*.55+f.phase)*25+t*5))%width+width)%width,y:(f.y*height/WORLD_H+(reduced?0:t*f.v))%height}));
 }
-export function drawSnowfall(c,t,reduced=false){
+function paintSnowflakes(c,flakes,offset=0,visibleHeight=Infinity){
  c.save();
- for(const f of snowfallPositions(t,reduced)){
+ for(const f of flakes){
+  const y=f.y-offset;
+  if(y < -8 || y > visibleHeight+8)continue;
   c.globalAlpha=f.alpha;
-  ellipse(c,f.x,f.y,f.r+0.7,f.r+0.7,'#93b8cd');
-  ellipse(c,f.x-.4,f.y-.5,f.r,f.r,'#ffffff');
-  if(f.r>3.9){for(let k=0;k<3;k++){const a=k*Math.PI/3;line(c,[[f.x-Math.cos(a)*(f.r+2),f.y-Math.sin(a)*(f.r+2)],[f.x+Math.cos(a)*(f.r+2),f.y+Math.sin(a)*(f.r+2)]],'#c1d8e7',1.1)}}
+  ellipse(c,f.x,y,f.r+0.7,f.r+0.7,'#93b8cd');
+  ellipse(c,f.x-.4,y-.5,f.r,f.r,'#ffffff');
+  if(f.r>3.9){for(let k=0;k<3;k++){const a=k*Math.PI/3;line(c,[[f.x-Math.cos(a)*(f.r+2),y-Math.sin(a)*(f.r+2)],[f.x+Math.cos(a)*(f.r+2),y+Math.sin(a)*(f.r+2)]],'#c1d8e7',1.1)}}
  }
  c.restore();
+}
+export function drawSnowfall(c,t,reduced=false,width=WORLD_W,height=WORLD_H){
+ paintSnowflakes(c,snowfallPositions(t,reduced,width,height),0,height);
+}
+// Both canvases sample the same falling flakes in a single coordinate space.
+export function sceneSnowflakes(t,reduced=false,width=1200,fieldHeight=720){
+ const skyHeight=width*11/30,height=fieldHeight+skyHeight;
+ const flakes=snowfallPositions(t,reduced,width,height);
+ if(!reduced){
+  // Dense snowfall over the village gradually thins as it reaches the field.
+  for(let i=0;i<240;i++){
+   const phase=hash(i+17002)*TAU,v=16+hash(i+740)*30;
+   const x=((hash(i+8201)*width+Math.sin(t*.7+phase)*19+t*6)%width+width)%width;
+   const y=(hash(i+9201)*height+t*v)%height;
+   const fade=y<=skyHeight?1:.16+.84*Math.exp(-(y-skyHeight)/85);
+   flakes.push({x,y,phase,v,r:1.2+hash(i+2603)*2.7,alpha:(.65+hash(i+4802)*.3)*fade});
+  }
+ }
+ return {skyHeight,flakes};
+}
+export function villageSnowSurface(x,progress,height=440){
+ const p=Math.max(0,Math.min(1,progress));
+ const base=height+12-(height-105+12)*p;
+ const noise=u=>{const i=Math.floor(u),f=u-i,t=f*f*(3-2*f);return hash(i+1800)*(1-t)+hash(i+1801)*t-.5};
+ return base+(8+22*p)*noise(x/145+2)+(4+8*p)*noise(x/53+19);
+}
+export function drawVillageAccumulation(c,progress,width=1200,height=440){
+ const p=Math.max(0,Math.min(1,progress));
+ if(p<=0)return;
+ const surface=x=>villageSnowSurface(x/width*1200,p,height);
+ c.save();
+ c.beginPath();c.moveTo(0,height);c.lineTo(0,surface(0));
+ for(let x=0;x<width;x+=30){
+  const end=Math.min(width,x+30),mid=(x+end)/2;
+  c.quadraticCurveTo(mid,surface(mid),end,surface(end));
+ }
+ c.lineTo(width,height);c.closePath();
+ const shade=c.createLinearGradient(0,Math.max(0,surface(width/2)-8),0,height);
+ shade.addColorStop(0,'#ffffff');shade.addColorStop(.12,'#f2f8ff');
+ shade.addColorStop(.45,'#dfedfa');shade.addColorStop(1,'#c4d9ed');
+ c.fillStyle=shade;c.fill();c.clip();
+ // Uneven, softly shaded drifts break up the advancing snow surface.
+ for(let i=0;i<24;i++){
+  const x=hash(i+6100)*width,y=surface(x)+15+hash(i+6200)*(height-surface(x)+35);
+  const r=35+hash(i+6300)*100,h=5+hash(i+6400)*15;
+  c.beginPath();c.moveTo(x-r,y);
+  c.bezierCurveTo(x-r*.5,y-h*1.4,x+r*.1,y-h,x+r,y);
+  c.bezierCurveTo(x+r*.4,y-h*.25,x-r*.3,y+h*.45,x-r,y);
+  c.fillStyle=i%2?'#ffffff75':'#a9c7e552';c.fill();
+ }
+ for(let i=0;i<650;i++){
+  const x=hash(i+3100)*width,y=hash(i+7100)*height;
+  if(y<surface(x))continue;
+  ellipse(c,x,y,.7+hash(i+920)*1.5,.55+hash(i+620)*.9,i%3?'#f6fbffb0':'#8eb6d777');
+ }
+ c.restore();
+ // A bright, uneven lip marks the advancing snow line.
+ c.save();c.beginPath();c.moveTo(0,surface(0));
+ for(let x=0;x<width;x+=30){const end=Math.min(width,x+30),mid=(x+end)/2;c.quadraticCurveTo(mid,surface(mid),end,surface(end));}
+ c.strokeStyle='#ffffffbd';c.lineWidth=4;c.stroke();c.restore();
+}
+export function drawSceneSnowfall(c,t,reduced,width,fieldHeight,region){
+ const {skyHeight,flakes}=sceneSnowflakes(t,reduced,width,fieldHeight);
+ if(region==='sky')paintSnowflakes(c,flakes,0,skyHeight);
+ else paintSnowflakes(c,flakes,skyHeight,fieldHeight);
 }
 function deer(c,phase){
  // Original cartoon flying reindeer, facing right.
@@ -162,13 +231,13 @@ function santa(c){
  shape(c,[[-9,-44],[-20,-64],[-2,-64],[12,-53],[20,-44]],'#d53947','#a42c3e',1.5);
  line(c,[[-8,-44],[19,-44]],'#f9fdff',7);ellipse(c,-19,-64,5.2,5.2,'#ffffff');
 }
-export function flightPosition(t,reduced=false){
+export function flightPosition(t,reduced=false,width=WORLD_W){
  // Fly left-to-right in the northern sky; smooth off-screen wrap.
  const x=reduced?780:((t*79+360)%1220)-160;
- return {x,y:64+(reduced?0:Math.sin(t*1.5)*8)};
+ return {x:x*width/WORLD_W,y:64+(reduced?0:Math.sin(t*1.5)*8)};
 }
-export function drawFestiveFlight(c,t,reduced=false){
- const {x,y}=flightPosition(t,reduced);
+export function drawFestiveFlight(c,t,reduced=false,width=WORLD_W){
+ const {x,y}=flightPosition(t,reduced,width);
  c.save();c.translate(x,y);c.scale(.78,.78);
  c.globalAlpha=.9;
  // Reins and the magical trail are behind the silhouettes.
@@ -188,16 +257,26 @@ const ending=[[F,1],[F,1],[F,1],[F,1],[F,1],[E,1],[E,1],[E,.5],[E,.5],[G,1],[G,1
 export const JINGLE_MELODY=Object.freeze([...verseStart,...middle,...verseStart,...ending].map(n=>Object.freeze(n)));
 const BEAT=60/112;
 const hz=m=>440*2**((m-69)/12);
+// One chord per four beats, aligned to the 64-beat melody.
+const CHORDS=Object.freeze([
+ [48,60,64,67],[48,60,64,67],[53,60,65,69],[48,60,64,67],
+ [53,60,65,69],[48,60,64,67],[43,59,62,67],[43,59,62,67],
+ [48,60,64,67],[48,60,64,67],[53,60,65,69],[48,60,64,67],
+ [53,60,65,69],[48,60,64,67],[43,59,62,67],[48,60,64,67]
+]);
 export class ChristmasMusic {
- constructor(){this.context=null;this.bus=null;this.active=false;this.index=0;this.next=0;this.voices=new Set();this.volume=1}
+ constructor(){this.context=null;this.bus=null;this.active=false;this.index=0;this.next=0;this.beatIndex=0;this.beatNext=0;this.timer=null;this.voices=new Set();this.volume=1}
  setVolume(value){this.volume=Number.isFinite(value)?Math.max(0,Math.min(1,value)):1;if(this.bus)this.bus.gain.value=.24*this.volume;}
  start(context){
   if(!context||context.state!=='running'||this.active&&this.context===context)return;
   this.stop();this.context=context;this.bus=context.createGain();this.bus.gain.value=.24*this.volume;this.bus.connect(context.destination);
-  this.active=true;this.index=0;this.next=context.currentTime+.045;
+  this.active=true;this.index=0;this.beatIndex=0;
+  this.next=this.beatNext=context.currentTime+.06;
+  this.tick();
+  this.timer=setInterval(()=>this.tick(),25);this.timer.unref?.();
  }
  stop(){
-  this.active=false;for(const oscillator of this.voices){try{oscillator.stop();oscillator.disconnect()}catch{}}
+  this.active=false;if(this.timer!==null){clearInterval(this.timer);this.timer=null;}for(const oscillator of this.voices){try{oscillator.stop();oscillator.disconnect()}catch{}}
   this.voices.clear();try{this.bus?.disconnect()}catch{}this.bus=null;this.context=null;
  }
  bell(midi,at,dur,amp){
@@ -213,16 +292,24 @@ export class ChristmasMusic {
  }
  tick(){
   if(!this.active||this.context.state!=='running')return;
-  const now=this.context.currentTime;
-  if(this.next<now-.25)this.next=now+.045;
-  // Short lookahead avoids accumulating future notes after pause/mute.
-  let safety=0;
-  while(this.next<now+.12&&safety++<8){
+  const now=this.context.currentTime, horizon=now+.25;
+  // Keep the musical phase after a long scheduling interruption.
+  const cycle=64*BEAT;
+  if(this.next<now-cycle)this.next+=Math.floor((now-this.next)/cycle)*cycle;
+  if(this.beatNext<now-cycle){const cycles=Math.floor((now-this.beatNext)/cycle);this.beatNext+=cycles*cycle;}
+  while(this.next<horizon){
    const [note,beats]=JINGLE_MELODY[this.index];
-   this.bell(note+12,this.next,Math.min(1.05,beats*BEAT*.87),.23);
-   if(this.index%4===0)this.bell(note<65?48:43,this.next,.85,.105);
+   if(this.next>=now+.008)this.bell(note+12,this.next,Math.min(1.8,beats*BEAT*.96),.23);
    this.index=(this.index+1)%JINGLE_MELODY.length;
-   this.next+=beats*BEAT+(this.index===0?BEAT*.6:0);
+   this.next+=beats*BEAT;
+  }
+  while(this.beatNext<horizon){
+   const beat=this.beatIndex%4,chord=CHORDS[Math.floor(this.beatIndex/4)];
+   if(this.beatNext>=now+.008){
+    if(beat===0||beat===2)this.bell(chord[0]+(beat===2?7:0),this.beatNext,.72,.105);
+    else for(const note of chord.slice(1))this.bell(note,this.beatNext,.33,.035);
+   }
+   this.beatIndex=(this.beatIndex+1)%64;this.beatNext+=BEAT;
   }
  }
 }

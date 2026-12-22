@@ -37,7 +37,7 @@ test('Only the host may start after both players explicitly ready; waiting is no
  assert.deepEqual(lastRoom(a).roster.map(p=>p.ready),[true,true]);
  assert.equal(start(b),false);assert.equal(ready(b,false),true);assert.equal(start(a),false);
  assert.equal(ready(b),true);assert.equal(start(a),true);
- assert.equal(r.game.state,'running');assert.equal(r.game.time,150);
+ assert.equal(r.game.state,'running');assert.equal(r.game.time,90);
  assert.equal(r.game.players[1].skin,7);assert.equal(start(a),false);assert.equal(ready(a,false),false);
  assert.equal(a.log.filter(m=>m.type==='snapshot').length,1);
 });
@@ -92,7 +92,7 @@ test('Real HTTP room list and WebSocket ready/start flow share membership',async
   a.send({type:'ready',ready:true});b.send({type:'ready',ready:true});
   await a.wait(m=>m.type==='room'&&m.roster?.every(p=>p?.ready));a.send({type:'start'});
   const [x,y]=await Promise.all([a.wait(m=>m.type==='snapshot'),b.wait(m=>m.type==='snapshot')]);
-  assert.equal(x.state,'running');assert.deepEqual(x.hp,y.hp);assert.deepEqual(x.hp,[1500,1500]);
+  assert.equal(x.state,'running');assert.deepEqual(x.hp,y.hp);assert.deepEqual(x.hp,[700,700]);
  }finally{a?.ws.terminate();b?.ws.terminate();await s.close();}
 });
 test('Client exposes ready and host start only in waiting state',()=>{

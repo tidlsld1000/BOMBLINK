@@ -32,7 +32,7 @@ test('Lightning and spanner affect the correct castle and clamp values',()=>{
  for(const team of [0,1]){
   const g=fresh();g.hp=[500,500];take(g,team,'lightning');assert.equal(g.hp[1-team],400);assert.equal(g.hp[team],500);
   take(g,team,'spanner');assert.equal(g.hp[team],650);
-  g.hp[team]=1490;take(g,team,'spanner');assert.equal(g.hp[team],CASTLE_MAX_HP);
+  g.hp[team]=690;take(g,team,'spanner');assert.equal(g.hp[team],CASTLE_MAX_HP);
   g.hp[1-team]=25;take(g,team,'lightning');assert.equal(g.hp[1-team],0);
   g.step(.1);assert.equal(g.state,'ended');assert.equal(g.winner,team);
  }

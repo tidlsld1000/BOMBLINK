@@ -37,7 +37,7 @@ test('Snapshots contain display state, pending spawns and sequenced server event
 test('Online view rejects stale states and deduplicates events',()=>{
  const {service,a,al,g}=fixture();
  const view=new OnlineView('ABC123'),initial=al.find(m=>m.type==='snapshot');
- assert.ok(view.accept(initial,100));assert.equal(view.mode,'online');assert.equal(view.hp[0],1500);
+ assert.ok(view.accept(initial,100));assert.equal(view.mode,'online');assert.equal(view.hp[0],700);
  service.receive(a,{type:'input',seq:1,command:'guide'});service.step(.05);service.step(.05);
  const next=al.filter(m=>m.type==='snapshot').at(-1);
  assert.ok(view.accept(next,200));assert.equal(view.events.length,1);

@@ -9,12 +9,13 @@ import {AccountStore,AccountError} from './accounts.mjs';
 const DIST=fileURLToPath(new URL('../dist/',import.meta.url));
 const assets=new Map([
  ['/','index.html'],['/index.html','index.html'],['/style.css','style.css'],
- ['/castle.mjs','castle.mjs'],['/engine.mjs','engine.mjs'],['/game.mjs','game.mjs'],['/winter.mjs','winter.mjs'],['/bear.mjs','bear.mjs'],
+ ['/winter-village.webp','winter-village.webp'],['/winter-sky.svg','winter-sky.svg'],
+ ['/festival.mjs','festival.mjs'],['/castle.mjs','castle.mjs'],['/engine.mjs','engine.mjs'],['/game.mjs','game.mjs'],['/winter.mjs','winter.mjs'],['/animals.mjs','animals.mjs'],
  ['/accounts.mjs','accounts.mjs'],['/touch-controls.mjs','touch-controls.mjs'],
  ['/audio-settings.mjs','audio-settings.mjs'],['/visual-effects.mjs','visual-effects.mjs'],
  ['/online-session.mjs','online-session.mjs'],['/online-lab.html','online-lab.html'],['/online-lab.mjs','online-lab.mjs'],['/online-lab.css','online-lab.css']
 ]);
-const MIME={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',mjs:'text/javascript; charset=utf-8'};
+const MIME={webp:'image/webp',svg:'image/svg+xml',html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',mjs:'text/javascript; charset=utf-8'};
 function sameOrigin(req){
  if(!req.headers.origin)return true; // local CLI test clients
  try{const u=new URL(req.headers.origin);return ['http:','https:'].includes(u.protocol)&&u.host===req.headers.host;}

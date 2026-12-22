@@ -1,5 +1,5 @@
 import {randomBytes,randomUUID} from 'node:crypto';
-import {Game,maps,skins,W,H,CASTLE_MAX_HP} from '../dist/engine.mjs';
+import {Game,maps,skins,arenaSize,CASTLE_MAX_HP,MATCH_DURATION} from '../dist/engine.mjs';
 
 const VERSION=1;
 const validIndex=(n,list)=>Number.isInteger(n)&&n>=0&&n<list.length;
@@ -60,17 +60,18 @@ export class ArenaService {
   if(!r||r.game||r.members[c.team]!==c)return this.reject(c,'NOT_WAITING');
   if(c.team!==0)return this.reject(c,'HOST_ONLY');
   if(!r.members.every(Boolean)||!r.ready.every(Boolean))return this.reject(c,'NOT_READY');
-  r.game=new Game({mode:'local',map:r.map,skin:r.skins[0],enemySkin:r.skins[1],characterAbilities:true,rng:this.rng,duration:150});
+  r.game=new Game({mode:'local',map:r.map,skin:r.skins[0],enemySkin:r.skins[1],characterAbilities:true,rng:this.rng,duration:MATCH_DURATION});
   r.matchId=randomUUID();r.recordPlayers=r.members.map(c=>c.account?.id??null);
   r.recordStatus=r.recordPlayers.every(Boolean)&&r.recordPlayers[0]!==r.recordPlayers[1]&&this.recordResult?'pending':'unranked';
   r.game.start();this.broadcast(r,this.roomInfo(r));this.publish(r);return true;
  }
  input(c,m){
   const directional=m.command==='move'||m.command==='aim',position=m.command==='target'||m.command==='place';
+  const {width,height}=arenaSize(maps[c.room?.map]);
   const fields=directional?['type','seq','command','dir']:position?['type','seq','command','x','y']:['type','seq','command'];
   if(!allowedCommands.has(m.command)||!exact(m,fields)||
      !Number.isSafeInteger(m.seq)||m.seq<1||(directional&&(!Number.isInteger(m.dir)||m.dir<0||m.dir>3))||
-     (position&&(!Number.isInteger(m.x)||!Number.isInteger(m.y)||m.x<0||m.x>=W||m.y<0||m.y>=H)))return this.reject(c,'BAD_INPUT');
+     (position&&(!Number.isInteger(m.x)||!Number.isInteger(m.y)||m.x<0||m.x>=width||m.y<0||m.y>=height)))return this.reject(c,'BAD_INPUT');
   const g=c.room?.game;
   if(!g||g.state!=='running'||c.room.members[c.team]!==c)return this.reject(c,'NOT_IN_MATCH');
   if(m.seq<=c.lastSeq)return this.reject(c,'OLD_SEQUENCE');
@@ -126,7 +127,7 @@ export class ArenaService {
  finishRecord(r){
   if(r.recordStatus!=='pending')return;
   if(this.shuttingDown){r.recordStatus='unranked';return;}
-  try{this.recordResult({id:r.matchId,players:r.recordPlayers,winner:r.game.winner,reason:r.endReason});r.recordStatus='recorded';}
+  try{this.recordResult({id:r.matchId,players:r.recordPlayers,winner:r.game.winner,reason:r.endReason==='disconnect'?'disconnect':'match_complete'});r.recordStatus='recorded';}
   catch{r.recordStatus='failed';console.error('BOMBLINK match record write failed');}
  }
  publish(r){
@@ -136,7 +137,7 @@ export class ArenaService {
  snapshot(r){
   const g=r.game;
   return {type:'snapshot',code:r.code,tick:r.tick,map:r.map,state:g.state,time:g.time,elapsed:g.elapsed,winner:g.winner,endReason:r.endReason,recordStatus:r.recordStatus??'unranked',
-   castleMaxHp:CASTLE_MAX_HP,hp:[...g.hp],shields:[...g.shields],spawnPending:[...g.spawnPending],events:r.eventLog.map(e=>({...e})),
+   castleMaxHp:CASTLE_MAX_HP,hp:[...g.hp],shields:[...g.shields],invulnerable:[...g.invulnerable],damageSinceGuard:[...g.damageSinceGuard],spawnPending:[...g.spawnPending],events:r.eventLog.map(e=>({...e})),
    players:g.players.map(p=>({team:p.team,skin:p.skin,speedLevel:p.speedLevel,x:p.x,y:p.y,px:p.px,py:p.py,dir:p.dir,energy:p.energy,dash:p.dash,pulse:p.pulse,move:p.move,target:p.target?{...p.target}:null,ability:{...p.ability}})),
    gates:[...g.gates.values()].map(a=>({...a})),cores:g.cores.map(c=>({...c,waypoint:c.waypoint?{...c.waypoint}:null})),items:g.items.map(i=>({...i})),stats:g.stats.map(s=>({...s}))};
  }
@@ -146,7 +147,7 @@ export class ArenaService {
    if(!r.game){if(now-r.createdAt>300000)this.dropRoom(r);continue;}
    if(r.game.state==='running'){
     r.game.step(dt);r.tick++;
-    if(r.game.state==='ended'){r.endReason='match_complete';r.endedAt=now;this.finishRecord(r);}
+    if(r.game.state==='ended'){r.endReason=r.game.endReason==='snowfall'?'snowfall':'match_complete';r.endedAt=now;this.finishRecord(r);}
     if(r.tick%2===0||r.game.state==='ended')this.publish(r);
    }else if(r.endedAt!==null&&now-r.endedAt>60000)this.dropRoom(r);
   }

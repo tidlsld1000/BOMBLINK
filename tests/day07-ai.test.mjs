@@ -20,7 +20,7 @@ test('Three AI difficulty profiles preserve fair game rules',()=>{
  for(let difficulty=0;difficulty<3;difficulty++){
   const g=fresh({difficulty,skin:7,enemySkin:7});
   assert.deepEqual(g.players[0].ability,g.players[1].ability);
-  assert.deepEqual(g.hp,[1500,1500]);
+  assert.deepEqual(g.hp,[700,700]);
  }
 });
 test('Forecast reads visible gates without mutating match state',()=>{
@@ -34,7 +34,7 @@ test('Forecast reads visible gates without mutating match state',()=>{
 test('Hard AI ranks the large bear above a non-imminent basic bear',()=>{
  const g=fresh();moveAI(g,8,4);
  const basic=core(g,10,4,0,1,0),large=core(g,8,3,0,1,2);
- assert.equal(coreDamage(large),70);assert.equal(g.aiThreats()[0],large);
+ assert.equal(coreDamage(large),150);assert.equal(g.aiThreats()[0],large);
  g.players[1].pulse=1;g.enemyAI();
  assert.equal(g.gates.get('8,3')?.team,1);
  assert.equal(basic.team,0);assert.equal(large.team,0);
@@ -75,12 +75,12 @@ test('Hard AI obtains battery only by reaching the item',()=>{
 });
 test('AI chooses defence under pressure, attack when behind late',()=>{
  const g=fresh();assert.equal(g.aiStance(),'balanced');
- g.time=20;g.hp[1]=1000;assert.equal(g.aiStance(),'attack');
- g.hp[1]=300;assert.equal(g.aiStance(),'defend');
+ g.time=20;g.hp[1]=450;assert.equal(g.aiStance(),'attack');
+ g.hp[1]=150;assert.equal(g.aiStance(),'defend');
 });
 test('Hard AI uses legal straight dash; normal AI walks the same corridor',()=>{
  for(const difficulty of [1,2]){
-  const g=fresh({difficulty}),p=g.players[1];g.time=20;g.hp[1]=1000;
+  const g=fresh({difficulty}),p=g.players[1];g.time=20;g.hp[1]=450;
   g.enemyAI();
   assert.equal(p.x,difficulty===2?9:11);
   assert.equal(p.dash,difficulty===2?p.ability.dashCooldown:0);

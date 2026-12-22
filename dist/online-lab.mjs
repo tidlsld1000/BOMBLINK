@@ -1,9 +1,11 @@
-import {maps,skins,teamColors,BASE_AREAS,DIRS} from './engine.mjs';
-import {drawBearCore} from './bear.mjs';
+import {drawFestivalWalls} from './festival.mjs';
+import {drawCastle3D} from './castle.mjs';
+import {maps,skins,teamColors,baseAreasFor,arenaSize,DIRS,coreStepTime} from './engine.mjs';
+import {drawAnimalCore} from './animals.mjs';
 import {drawWinterGround,drawWinterWalls} from './winter.mjs';
 
 const $=id=>document.getElementById(id),c=$('arena').getContext('2d');
-let socket,room=null,team=null,seq=0,last=null,painted=-1,roster=[null,null];
+let socket,room=null,team=null,seq=0,last=null,painted=-1,snapshotAt=0,roster=[null,null];
 const keys=new Set(),ground=document.createElement('canvas');ground.width=900;ground.height=540;
 const text=(id,s)=>{$(id).textContent=s;};
 const commands=[...document.querySelectorAll('[data-command]')];
@@ -20,7 +22,7 @@ function buttons(){
 }
 function send(msg){if(connected())socket.send(JSON.stringify(msg));}
 function action(command,dir){if(!connected()||last?.state!=='running')return;const msg={type:'input',seq:++seq,command};if(command==='move'||command==='aim')msg.dir=dir;send(msg);}
-function clear(){room=null;team=null;seq=0;last=null;roster=[null,null];keys.clear();text('room','대기 중');text('team','팀 미정');text('hp0','1,500');text('hp1','1,500');text('time','02:30');text('energy','에너지 -');text('cooldowns','전투 대기 중');draw();buttons();}
+function clear(){room=null;team=null;seq=0;last=null;roster=[null,null];keys.clear();text('room','대기 중');text('team','팀 미정');text('hp0','700');text('hp1','700');text('time','01:30');text('energy','에너지 -');text('cooldowns','전투 대기 중');draw();buttons();}
 function connect(){
  socket=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws');
  socket.onopen=()=>{text('connection','연결 완료');buttons();};
@@ -31,7 +33,7 @@ function connect(){
    room=m.code;team=m.team;seq=0;last=null;$('map').value=m.map;text('room','방 '+room);text('team',team===0?'내 팀: 블루':'내 팀: 그린');$('code').value=room;draw();buttons();
   }else if(m.type==='room'){
    roster=m.roster??[null,null];text('notice',m.state==='waiting'?'방 '+m.code+' · '+m.players+'/2 · 준비 '+roster.filter(p=>p?.ready).length+'/2':'플레이어 '+m.players+'/2');buttons();
-  }else if(m.type==='snapshot'&&m.code===room){const started=last?.state!=='running'&&m.state==='running';last=m;render(m);buttons();if(started)$('arena').focus();}
+  }else if(m.type==='snapshot'&&m.code===room){const started=last?.state!=='running'&&m.state==='running';last=m;snapshotAt=performance.now();render(m);buttons();if(started)$('arena').focus();}
   else if(m.type==='left'){clear();text('notice','방에서 나왔습니다.');}
   else if(m.type==='error'){const labels={BAD_SETTINGS:'설정을 확인하세요.',ROOM_NOT_FOUND:'방이 존재하지 않습니다.',ROOM_UNAVAILABLE:'이미 경기 중이거나 종료된 방입니다.',ROOM_LIMIT:'서버에 빈 슬롯이 없습니다.',ALREADY_IN_ROOM:'먼저 현재 방에서 나가세요.'};text('notice',labels[m.code]??'요청이 거부되었습니다: '+m.code);}
  };
@@ -56,13 +58,25 @@ setInterval(()=>{const k=[...keys].at(-1);if(k)action('move',directions[k]);},13
 function circle(x,y,r,color){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill();}
 function draw(){
  const index=last?.map??Number($('map').value||0),m=maps[index]??maps[0];
- if(painted!==index){drawWinterGround(ground.getContext('2d'),m);painted=index;}
- c.drawImage(ground,0,0);drawWinterWalls(c,m.walls,(last?.tick??0)*.05,m);
- for(let i=0;i<2;i++){const a=BASE_AREAS[i];c.fillStyle='#223d4d';c.strokeStyle=teamColors[i];c.lineWidth=4;c.beginPath();c.roundRect(a.x*60+4,a.y*60+4,a.w*60-8,a.h*60-8,12);c.fill();c.stroke();c.textAlign='center';c.fillStyle=teamColors[i];c.font='bold 18px system-ui';c.fillText((i===0?'블루':'그린')+' 성',a.x*60+60,a.y*60+80);c.fillText(String(last?.hp[i]??1500),a.x*60+60,a.y*60+106);}
+ if(painted!==index){
+  const {width,height}=arenaSize(m);ground.width=width*60;ground.height=height*60;
+  $('arena').width=ground.width;$('arena').height=ground.height;
+  const g=ground.getContext('2d');drawWinterGround(g,m);
+  if(m.winterTheme==='festival')drawFestivalWalls(g,m.walls);
+  painted=index;
+ }
+ c.drawImage(ground,0,0);if(m.winterTheme!=='festival')drawWinterWalls(c,m.walls,(last?.tick??0)*.05,m);
+ for(let i=0;i<2;i++)drawCastle3D(c,baseAreasFor(m)[i],i,60,last?.hp[i]??700,700,Boolean(last?.invulnerable?.[i]>0));
  if(!last)return;
  for(const g of last.gates){const x=g.x*60+30,y=g.y*60+30;c.fillStyle='#21394a';c.beginPath();c.roundRect(x-24,y-24,48,48,6);c.fill();c.strokeStyle=teamColors[g.team];c.lineWidth=2;c.stroke();c.font='bold 30px system-ui';c.fillStyle=teamColors[g.team];c.textAlign='center';c.fillText(['↑','→','↓','←'][g.dir],x,y+10);}
  for(const item of last.items){circle(item.x*60+30,item.y*60+30,11,'#173342');circle(item.x*60+30,item.y*60+30,7,item.type==='battery'?'#f9d663':item.type==='repair'?'#80df9a':'#85c4fd');}
- for(const b of last.cores)drawBearCore(c,b.x*60+30,b.y*60+30,b.level,teamColors[b.team],b.dir,0,false);
+ const lag=last.state==='running'?Math.max(0,(performance.now()-snapshotAt)/1000):0;
+ const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches&&last.state==='running';
+ for(const b of last.cores){
+  const phase=Math.max(0,Math.min(1,1-Math.max(0,b.wait-lag)/coreStepTime(b)));
+  const x=(b.px+(b.x-b.px)*phase)*60+30,y=(b.py+(b.y-b.py)*phase)*60+30;
+  drawAnimalCore(c,x,y,b.level,teamColors[b.team],b.dir,phase,moving&&b.x!==b.px||moving&&b.y!==b.py);
+ }
  for(const p of last.players){
   const x=p.x*60+30,y=p.y*60+30;
   circle(x,y,18,'#15293b');circle(x,y,14,skins[p.skin].color);
@@ -81,3 +95,6 @@ function render(s){
 }
 $('map').onchange=()=>{if(!room)draw();};
 draw();buttons();connect();
+
+function animateAnimals(){if(last?.state==='running')draw();requestAnimationFrame(animateAnimals);}
+requestAnimationFrame(animateAnimals);

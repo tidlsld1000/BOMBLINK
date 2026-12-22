@@ -5,8 +5,8 @@ import {Game,maps,baseTeam,W,H,SPAWN_ROWS} from '../dist/engine.mjs';
 import {drawWinterGround,drawWinterWalls} from '../dist/winter.mjs';
 
 test('Two original winter maps appended without changing map order',()=>{
-    assert.deepEqual(maps.map(m=>m.eng),['ORBIT DOCK','PRISM GARDEN','NEON CANYON','SOLAR FOUNDRY','SNOW VILLAGE','CANDY CANE SQUARE']);
-    assert.deepEqual(maps.slice(4).map(m=>m.winterTheme),['village','candy']);
+    assert.deepEqual(maps.map(m=>m.eng),['ORBIT DOCK','PRISM GARDEN','NEON CANYON','SOLAR FOUNDRY','SNOW VILLAGE','CANDY CANE SQUARE','WINTER FESTIVAL']);
+    assert.deepEqual(maps.slice(4,6).map(m=>m.winterTheme),['village','candy']);
 });
 
 for(const map of [4,5])test(maps[map].eng+' symmetric layout and open spawn lanes',()=>{

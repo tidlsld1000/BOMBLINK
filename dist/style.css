@@ -56,9 +56,9 @@ footer{color:#536f7b;border-top-color:#b6cdd4}
 .traffic-status b{font-variant-numeric:tabular-nums;color:#e8fbff}.traffic-status.congested{border-color:#ffcf72;color:#ffcf72;background:#3b3222}.traffic-status.congested b{color:#ffe7ac}
 @media(max-width:600px){.arena-footer .traffic-status{font-size:11px;padding:2px 5px}}
 
-/* DAY 05 original snow bear models */
-.arena-footer .bear-legend{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;padding:2px 6px;background:#173a35;border:1px solid #688d7c;border-radius:6px}
-.bear-legend>div{display:flex;align-items:center;gap:3px}.bear-legend canvas{width:32px;height:32px;flex:none}.bear-legend span{font-size:11px;line-height:1.15;color:#edf7f1}.bear-legend b,.bear-legend small{display:block}.bear-legend small{font-size:10px;color:#c6ded7}
+/* Original quadruped animal models */
+.arena-footer .animal-legend{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;padding:2px 6px;background:#173a35;border:1px solid #688d7c;border-radius:6px}
+.animal-legend>div{display:flex;align-items:center;gap:3px}.animal-legend canvas{width:32px;height:32px;flex:none}.animal-legend span{font-size:11px;line-height:1.15;color:#edf7f1}.animal-legend b,.animal-legend small{display:block}.animal-legend small{font-size:10px;color:#c6ded7}
 
 /* DAY 09 online room controls */
 .modegroup{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -108,7 +108,7 @@ footer{color:#536f7b;border-top-color:#b6cdd4}
  .aimbar{flex-wrap:wrap;gap:8px}.aim-options button{min-width:44px;min-height:44px}
  .touch{justify-content:space-around;padding:8px;margin-top:8px}.dpad button{width:48px;height:48px;margin:2px}
  .touch span{max-width:145px;line-height:1.5}
- .arena-footer .bear-legend{gap:4px}.arena-footer .bear-legend canvas{width:24px;height:24px}
+ .arena-footer .animal-legend{gap:4px}.arena-footer .animal-legend canvas{width:24px;height:24px}
 }
 @media (prefers-reduced-motion:reduce){.hp>div{transition:none}}
 
@@ -128,3 +128,29 @@ footer{color:#536f7b;border-top-color:#b6cdd4}
 .orange .hp>div{background:linear-gradient(90deg,#279c5c,#72e4a0)}
 .scoreboard{background:linear-gradient(110deg,#172b40 0%,#15212a 46%,#15212a 54%,#193a29 100%)}
 .blueDot{background:#519fff!important}.orangeDot{background:#54d98a!important}
+
+/* The village sits above the playable field and never covers its tiles. */
+.winter-backdrop{position:relative;display:block;width:100%;aspect-ratio:30/11;overflow:hidden;margin:0 auto;background:#6479bc;line-height:0;border-bottom:2px solid #b7cfe5}
+.winter-backdrop[hidden]{display:none}
+.winter-village,.winter-sky{display:block;width:100%;height:100%}
+.winter-sky{position:absolute;inset:0;pointer-events:none}
+@media(min-width:821px){.winter-backdrop{max-width:max(535px,calc((100vh - 365px)*1.6667))}}
+
+.sky-snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.shooting-star{position:absolute;left:7%;top:4%;width:12%;z-index:1;pointer-events:none;opacity:0;animation:meteor-pass 9s linear infinite}
+.shooting-star svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 0 4px #fff0a8)}
+@keyframes meteor-pass{
+ 0%,12%{opacity:0;transform:translate(0,0)}
+ 15%{opacity:1}
+ 29%{opacity:1}
+ 33%,100%{opacity:0;transform:translate(450%,95%)}
+}
+@media(prefers-reduced-motion:reduce){.shooting-star{animation:none;opacity:1;left:42%;top:7%}}
+
+.tree-decor,.village-snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tree-lights{animation:tree-glimmer 2.8s ease-in-out infinite alternate}
+@keyframes tree-glimmer{from{opacity:.72}to{opacity:1;filter:brightness(1.25)}}
+.snow-status{position:absolute;left:1.2%;bottom:3%;z-index:2;display:flex;align-items:center;gap:6px;line-height:1.2;padding:5px 8px;border-radius:7px;background:#18334abf;color:#f4fbff;font-size:clamp(9px,1.1vw,13px);pointer-events:none}
+.snow-status i{display:block;width:clamp(26px,5vw,65px);height:5px;border-radius:5px;background:#57728b;overflow:hidden}
+.snow-status em{display:block;height:100%;width:0;background:#d8f5ff}
+@media(prefers-reduced-motion:reduce){.tree-lights{animation:none}}

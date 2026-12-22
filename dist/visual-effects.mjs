@@ -3,8 +3,8 @@ export function arenaScaleFor(width,pixelRatio=1){
  if(!Number.isFinite(width)||width<=0||!Number.isFinite(pixelRatio)||pixelRatio<=0)return 1;
  return Math.max(1,Math.min(2,Math.ceil(width*pixelRatio/900*4)/4));
 }
-export function fitArena(canvas,context,scale){
- const width=900*scale,height=540*scale;
+export function fitArena(canvas,context,scale,logicalWidth=900,logicalHeight=540){
+ const width=logicalWidth*scale,height=logicalHeight*scale;
  const changed=canvas.width!==width||canvas.height!==height;
  if(changed){canvas.width=width;canvas.height=height;}
  context.setTransform(scale,0,0,scale,0,0);

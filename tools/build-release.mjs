@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
 const roots=['dist','server','tests','tools','docs'];
 const files=['.gitignore','README.md','package.json','package-lock.json'];
-const extensions=new Set(['.mjs','.html','.css','.md','.json']);
+const extensions=new Set(['.mjs','.html','.css','.md','.json','.webp','.svg']);
 async function collect(dir){
  for(const entry of await readdir(join(root,dir),{withFileTypes:true})){
   if(entry.name.startsWith('.')||entry.name==='node_modules'||entry.name==='data')continue;

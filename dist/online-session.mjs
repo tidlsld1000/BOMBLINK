@@ -1,4 +1,4 @@
-import {maps,W,H,baseTeam} from './engine.mjs';
+import {maps,arenaSize,baseTeam} from './engine.mjs';
 
 const validCode=code=>typeof code==='string'&&/^[0-9A-F]{6}$/.test(code);
 const validMap=i=>Number.isInteger(i)&&i>=0&&i<maps.length;
@@ -13,8 +13,8 @@ export class OnlineView {
  constructor(code){this.code=code;this.tick=-1;this.state='ready';this.mode='online';this.events=[];this.lastEvent=0;this.receivedAt=0;}
  accept(s,now){
   if(!validSnapshot(s)||s.code!==this.code||s.tick<this.tick||this.state==='ended'||(s.tick===this.tick&&s.state===this.state))return false;
-  this.tick=s.tick;this.state=s.state;this.map=maps[s.map];this.walls=new Set(this.map.walls.map(([x,y])=>x+','+y));
-  this.time=s.time;this.elapsed=s.elapsed;this.winner=s.winner;this.endReason=s.endReason;this.recordStatus=s.recordStatus??'unranked';this.hp=[...s.hp];this.shields=[...s.shields];
+  this.tick=s.tick;this.state=s.state;this.map=maps[s.map];Object.assign(this,arenaSize(this.map));this.walls=new Set(this.map.walls.map(([x,y])=>x+','+y));
+  this.time=s.time;this.elapsed=s.elapsed;this.winner=s.winner;this.endReason=s.endReason;this.recordStatus=s.recordStatus??'unranked';this.hp=[...s.hp];this.shields=[...s.shields];this.invulnerable=pair(s.invulnerable)?[...s.invulnerable]:[0,0];this.damageSinceGuard=pair(s.damageSinceGuard)?[...s.damageSinceGuard]:[0,0];
   this.players=s.players.map(p=>({...p,target:p.target?{...p.target}:null,ability:{...p.ability}}));
   this.gates=new Map(s.gates.map(g=>[g.x+','+g.y,{...g}]));
   this.cores=s.cores.map(c=>({...c,waypoint:c.waypoint?{...c.waypoint}:null}));this.items=s.items.map(i=>({...i}));this.stats=s.stats.map(v=>({...v}));this.spawnPending=[...s.spawnPending];
@@ -24,7 +24,7 @@ export class OnlineView {
   if(this.events.length>70)this.events.splice(0,this.events.length-70);
   this.receivedAt=now;return true;
  }
- open(x,y,player=false){return x>=0&&x<W&&y>=0&&y<H&&!this.walls.has(x+','+y)&&(!player||baseTeam(x,y)===-1);}
+ open(x,y,player=false){return x>=0&&x<this.width&&y>=0&&y<this.height&&!this.walls.has(x+','+y)&&(!player||baseTeam(x,y,this.map)===-1);}
  canGuide(team){const p=this.players[team];return this.state==='running'&&(p.energy>0||this.gates.get(p.x+','+p.y)?.team===team);}
  renderLag(now){return this.state==='running'?Math.max(0,Math.min(.1,(now-this.receivedAt)/1000)):0;}
 }
