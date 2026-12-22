@@ -1,8 +1,8 @@
-import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,gardenTile,castleArea,castleTile,teamThrowDirection,chargePower,key,visualPosition} from './zodiac-engine.mjs?v=040';
+import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,gardenTile,castleArea,castleTile,teamThrowDirection,chargePower,key,visualPosition} from './zodiac-engine.mjs?v=042';
 import {createWaterTexture,drawWaterSurface} from './water-surface.mjs?v=038';
 import {drawArenaSanta,drawSupplyItem,drawBalloon,actionPhase,poseTransform,drawThrowGesture} from './zodiac-animation.mjs?v=038';
 import {OBSTACLES,drawObstacle,drawGlacierRow} from './glacier-arena.mjs?v=038';
-import {drawVillageBackdrop} from './village-scene.mjs?v=041';
+import {drawVillageBackdrop,createVillageLayout} from './village-scene.mjs?v=042';
 import {drawCastle3D} from './castle.mjs';
 import {drawVillageAccumulation,drawSceneSnowfall} from './winter.mjs';
 import {drawGardenBlock,drawGardenTree} from './garden-arena.mjs';
@@ -11,7 +11,7 @@ const $=id=>document.getElementById(id);
 const game=new ZodiacGame(),field=$('field'),fieldContext=field.getContext('2d'),sky=$('villageSnow').getContext('2d');
 let c=fieldContext;
 const villageImage=document.querySelector('.scene img'),skyImage=document.querySelector('.scene .sky');
-let sceneUnits=1200;
+let sceneUnits=1200,villageLayout=createVillageLayout();
 const T=48,atlas=new Image();atlas.src='zodiac-guardians.webp';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set(),touch=new Set(),music=createWinterMusic();
@@ -188,7 +188,7 @@ function scenery(){
  if(level!==snowStep){snowCtx.clearRect(0,0,1200,440);drawVillageAccumulation(snowCtx,level/100,1200,440,175);snowStep=level;}
  // Draw the two-house village once. Snowfall alone repeats across wide screens.
  const origin=(sceneUnits-1200)/2,first=Math.floor(-origin/1200),last=Math.ceil((sceneUnits-origin)/1200);
- drawVillageBackdrop(sky,villageImage,sceneUnits,anim,reduced.matches);
+ drawVillageBackdrop(sky,villageImage,sceneUnits,anim,reduced.matches,villageLayout);
  // Snow advances over the village from the foreground to the mountain foot.
  sky.drawImage(snowLayer,0,0,sceneUnits,440);
  const ornamentWidth=Math.min(sceneUnits,1200);
@@ -255,7 +255,7 @@ function updateUI(){
   }
  }
 }
-function reset(){cancelCharge();game.reset();keys.clear();touch.clear();updateUI();}
+function reset(){villageLayout=createVillageLayout();cancelCharge();game.reset();keys.clear();touch.clear();updateUI();}
 function start(){if(sound)music.unlock();if(game.state==='ended')reset();if(game.state==='ready')game.start();else if(game.state==='paused')game.pause();music.sync(game.state,sound);updateUI();}
 $('arenaMap').addEventListener('change',()=>{
  if(!game.setMap($('arenaMap').value))return;

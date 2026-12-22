@@ -1,6 +1,6 @@
 // Local water arena simulation.
 export const WIDTH=24, HEIGHT=14, DURATION=90, MAX_HP=700, WATER_LIFE=15, ELECTRIC_LIFE=5, ELECTRIC_DPS=30;
-export const SUPPLY_INTERVAL=4, MAX_SUPPLIES=8;
+export const SUPPLY_INTERVAL=4/1.5, THROW_COOLDOWN=1.25/1.5, MAX_SUPPLIES=8;
 // Interpolate between reserved grid positions at a constant speed for rendering.
 export function visualPosition(p,time){
  const m=p.motion;if(!m)return {x:p.x,y:p.y};
@@ -186,7 +186,7 @@ export class ZodiacGame {
   const targets=this.throwTargets(id);if(!targets.length)return false;
   const fraction=Number.isFinite(power)?Math.max(0,Math.min(1,power)):.5;
   const target=targets[Math.round(fraction*(targets.length-1))];
-  const [dx,dy]=DIRECTIONS[teamThrowDirection(p.team)];p.throwCd=1.25;p.ammo--;
+  const [dx,dy]=DIRECTIONS[teamThrowDirection(p.team)];p.throwCd=THROW_COOLDOWN;p.ammo--;
   this.actions.push({owner:id,at:this.elapsed});
   this.shots.push({id:++this.serial,owner:id,team:p.team,x:p.x,y:p.y,dx,dy,targetX:target.x,targetY:target.y,
    distance:target.distance,steps:0,charge:p.charged,size:blastSize(p,this.elapsed),clock:0});
