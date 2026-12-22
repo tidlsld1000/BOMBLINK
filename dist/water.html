@@ -9,20 +9,21 @@
 </head>
 <body>
 <nav class="game-switch" aria-label="게임 선택"><a class="switch-home" href="./">← 게임 선택</a><a href="classic.html">전환 게임</a><a href="water.html" aria-current="page">물폭탄 게임</a></nav>
-<header class="header"><a href="./" class="brand">BOMB<span>LINK</span></a><span class="version">V0.3.0 · 십이지 수전</span><button id="sound" aria-pressed="false">♪ 사운드 켜기</button></header>
+<header class="header"><a href="./" class="brand">BOMB<span>LINK</span></a><span class="version">V0.3.2 · 십이지 수전</span><button id="sound" aria-pressed="false">♪ 사운드 켜기</button></header>
 <main>
-<section class="heading"><div><p class="eyebrow">WINTER ARENA</p><h1>십이지 수전</h1><p>물풍선을 차고 번개로 젖은 바닥을 연결하세요.</p></div><div class="clock"><small>남은 시간</small><strong id="timer">01:30</strong></div></section>
+<section class="heading"><div><p class="eyebrow">WINTER ARENA</p><h1>십이지 수전</h1><p>성에서 물풍선을 받아 던지고 번개로 젖은 바닥을 연결하세요.</p></div><div class="clock"><small>남은 시간</small><strong id="timer">01:30</strong></div></section>
+<div class="match-settings"><label for="teamSize">경기 인원</label><select id="teamSize"><option value="1" selected>1 vs 1</option><option value="2">2 vs 2</option><option value="3">3 vs 3</option><option value="4">4 vs 4</option><option value="5">5 vs 5</option><option value="6">6 vs 6</option></select><span>양 팀 동일 인원</span></div>
 <div class="layout">
 <section class="arena">
  <div class="scene"><img src="winter-village.webp" alt="눈 덮인 산골 마을"><img class="sky" src="winter-sky.svg" alt=""><canvas id="villageSnow" width="1200" height="440" aria-label="마을 적설 배경"></canvas><div class="snow-label">마을 적설 <b id="snowPercent">0%</b><span class="meter"><i id="snowBar"></i></span></div></div>
- <div class="arena-head"><span><i class="blue-dot"></i> 블루 팀 <b id="blueTotal">4200</b></span><span id="status">대기 중</span><span><i class="green-dot"></i> 그린 팀 <b id="greenTotal">4200</b></span></div>
+ <div class="arena-head"><span><i class="blue-dot"></i> 블루 팀 <b id="blueTotal">700</b></span><span id="status">대기 중</span><span><i class="green-dot"></i> 그린 팀 <b id="greenTotal">700</b></span></div>
  <div class="field"><canvas id="field" width="1152" height="672" aria-label="24×14 십이지 경기장"></canvas><div id="overlay" class="overlay"><div><p class="eyebrow">ZODIAC WATER ARENA</p><h2 id="overlayTitle">경기 준비</h2><p id="overlayText">블루 팀의 십이지 수호자를 조종하세요.</p><button id="start" class="primary">경기 시작</button></div></div></div>
  <div class="actions"><button id="pause" disabled>Ⅱ 일시 정지</button><button id="reset">↻ 다시 시작</button><span id="selectedInfo">선택 · 쥐</span></div>
- <div class="touch" aria-label="터치 조작"><button data-dir="0">↑</button><div><button data-dir="3">←</button><button data-dir="2">↓</button><button data-dir="1">→</button></div><button id="touchKick" class="primary">물풍선 차기</button></div>
+ <div class="touch" aria-label="터치 조작"><button data-dir="0">↑</button><div><button data-dir="3">←</button><button data-dir="2">↓</button><button data-dir="1">→</button></div><button id="touchKick" class="primary">물풍선 던지기</button></div>
 </section>
-<aside><h2>블루 팀</h2><p>1–6 키 또는 캐릭터를 눌러 선택</p><div id="blueRoster" class="roster"></div><h2 class="green-title">그린 팀</h2><div id="greenRoster" class="roster"></div></aside>
+<aside><h2>블루 팀</h2><p>숫자 키 또는 캐릭터를 눌러 선택</p><div id="blueRoster" class="roster"></div><h2 class="green-title">그린 팀</h2><div id="greenRoster" class="roster"></div></aside>
 </div>
-<section class="guide"><h2>게임 방법</h2><p><b>방향키</b> 이동과 방향 설정 · <b>스페이스바</b> 바라보는 방향으로 물풍선 차기 · <b>1–6</b> 블루 팀 선택 · <b>P</b> 일시 정지</p><p>물은 4칸으로 퍼져 15초간 남습니다. 6초마다 나타나는 번개를 획득하면 다음 물풍선이 연결된 물 전체에 전기를 흘립니다. 전기 위의 모든 캐릭터는 초당 30 피해를 받습니다.</p><p>각 수호자의 체력은 700입니다. 90초 후 마을 눈이 산기슭까지 쌓이면 경기 종료 후 양 팀의 남은 체력을 비교합니다.</p></section>
+<section class="guide"><h2>게임 방법</h2><p><b>방향키</b> 이동과 방향 설정 · <b>스페이스바</b> 물풍선 던지기 · <b>1–6</b> 수호자 선택 · <b>P</b> 일시 정지</p><p>양쪽 성에서 4초마다 물풍선이 나옵니다. 아군 성 앞의 물풍선 칸으로 이동해 받아오세요. 물풍선은 4칸을 적시며 물은 15초간 남습니다.</p><p>6초마다 나타나는 번개를 획득하면 다음 물풍선에 전기가 실립니다. 연결된 물은 5초간 감전되고, 전기가 남아 있을 때 새 물이 닿으면 함께 감전됩니다. 전기 위의 모든 수호자는 초당 30 피해를 받습니다.</p><p>수호자별 체력은 700입니다. 90초 후 마을 눈이 산기슭까지 쌓이면 남은 팀 체력으로 승패를 판정합니다.</p></section>
 </main>
 <script type="module" src="zodiac-game.mjs"></script>
 </body></html>

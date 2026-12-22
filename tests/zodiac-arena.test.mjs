@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {ZodiacGame,GUARDIANS,MAX_HP,DURATION,WATER_LIFE,ELECTRIC_DPS,wall,key} from '../dist/zodiac-engine.mjs';
 import {villageSnowSurface} from '../dist/winter.mjs';
 import {startServer} from '../server/index.mjs';
-const fresh=()=>{const g=new ZodiacGame({random:()=>.43});g.start();return g;};
+const fresh=()=>{const g=new ZodiacGame({random:()=>.43,teamSize:6});g.start();return g;};
 const advance=(g,s,control={})=>{for(let i=0;i<Math.round(s/.05);i++)g.step(.05,control);};
 test('Twelve guardians start with 700 HP in two teams of six',()=>{
  const g=fresh();assert.equal(GUARDIANS.length,12);
@@ -14,12 +14,12 @@ test('Twelve guardians start with 700 HP in two teams of six',()=>{
 test('Lightning appears every six seconds and is collected on contact',()=>{
  const g=fresh();advance(g,5.95);assert.equal(g.lightning.length,0);
  advance(g,.05);assert.equal(g.lightning.length,1);
- const l=g.lightning[0],p=g.players[0];p.x=l.x;p.y=l.y;g.pickup(p);
+ const l=g.lightning[0],p=g.players[0];p.x=l.x;p.y=l.y;g.collect(p);
  assert.equal(p.charged,true);assert.equal(g.lightning.length,0);
  advance(g,6);assert.ok(g.lightning.length>=1);
 });
 test('A kicked balloon consumes charge and wets four tiles for fifteen seconds',()=>{
- const g=fresh(),p=g.players[0];p.x=2;p.y=6;p.dir=1;p.charged=true;
+ const g=fresh(),p=g.players[0];p.x=2;p.y=6;p.dir=1;p.charged=true;p.ammo=1;
  g.ai=()=>{};assert.ok(g.kick(0));assert.equal(p.charged,false);
  advance(g,1);assert.equal(g.water.size,4);
  for(const w of g.water.values()){assert.equal(w.electric,true);assert.ok(Math.abs(w.expires-g.elapsed-WATER_LIFE)<1);}
@@ -48,4 +48,38 @@ test('New game assets are served and wired into the page',async()=>{
   }
   const art=await readFile(new URL('../dist/zodiac-guardians.webp',import.meta.url));assert.equal(art.toString('ascii',8,12),'WEBP');
  }finally{await server.close();}
+});
+test('Defaults to 1 vs 1 and supports every equal team size before play',()=>{
+ const g=new ZodiacGame();assert.equal(g.teamSize,1);assert.deepEqual(g.totals(),[700,700]);
+ for(let n=1;n<=6;n++){
+  assert.ok(g.setTeamSize(n));assert.equal(g.players.filter(p=>p.active).length,n*2);
+  assert.deepEqual(g.totals(),[700*n,700*n]);
+ }
+ g.start();assert.equal(g.setTeamSize(2),false);assert.equal(g.teamSize,6);
+});
+test('Castles supply balloons periodically and a guardian must collect one before throwing',()=>{
+ const g=new ZodiacGame();g.start();g.ai=()=>{};const p=g.players[0];
+ assert.equal(g.throwBall(0),false);assert.equal(g.supplies.length,2);
+ p.x=2;p.y=6;advance(g,.6);g.collect(p);assert.equal(p.ammo,1);
+ assert.ok(g.throwBall(0));assert.equal(p.ammo,0);assert.equal(g.throwBall(0),false);
+ advance(g,3.4);assert.ok(g.supplies.some(s=>s.team===0));
+});
+test('Electricity lasts five seconds and newly connected water inherits the remaining duration',()=>{
+ const g=new ZodiacGame();g.start();g.ai=()=>{};
+ g.impact({dx:1,dy:0,charge:true},5,4);
+ const original=g.water.get(key(5,4)).electricUntil;assert.equal(original,5);
+ advance(g,2);
+ g.impact({dx:1,dy:0,charge:false},9,4);
+ assert.equal(g.water.get(key(9,4)).electricUntil,original);
+ const p=g.players[0];p.x=10;p.y=4;const hp=p.hp;advance(g,1);
+ assert.ok(Math.abs(p.hp-(hp-30))<1e-6);
+ advance(g,2.1);assert.equal(g.water.get(key(9,4)).electric,false);
+ const after=p.hp;advance(g,1);assert.equal(p.hp,after);assert.ok(g.water.has(key(9,4)));
+});
+test('Balloon impact produces splash or shock events on an opponent tile',()=>{
+ const g=new ZodiacGame();g.start();g.ai=()=>{};const p=g.players[0],enemy=g.players[6];
+ p.x=5;p.y=3;p.dir=1;p.ammo=1;p.charged=true;enemy.x=7;enemy.y=3;
+ assert.ok(g.throwBall(0));advance(g,.3);
+ assert.ok(g.events.some(e=>e.type==='shock'&&e.x===7&&e.y===3));
+ assert.equal(g.water.get(key(7,3)).electric,true);
 });

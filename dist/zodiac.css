@@ -4,3 +4,15 @@
 @media(pointer:coarse){.touch{display:block}}
 @media(max-width:480px){.header{gap:7px;padding:8px}.brand{font-size:1.1rem}.header button{font-size:.75rem;padding:5px}.clock{padding:5px 8px}.clock strong{font-size:1.25rem}.overlay>div{padding:8px 12px}.overlay h2{font-size:1rem}.overlay p:not(.eyebrow){font-size:.72rem;margin:3px 0}.overlay .eyebrow{display:none}.member{gap:3px;padding:2px}.portrait{width:25px;height:28px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.match-settings{display:flex;align-items:center;gap:10px;margin:0 0 12px;color:#d8eaff;font-size:.9rem}
+.match-settings label{font-weight:750}.match-settings select{font:inherit;color:#eaf5ff;background:#253652;border:1px solid #526989;border-radius:8px;padding:6px 12px}
+.match-settings span{color:var(--muted);font-size:.8rem}
+.member[hidden]{display:none!important}
+@media(min-width:900px) and (min-height:560px){
+ main{padding:12px 20px}.heading{margin-bottom:8px}.heading h1{font-size:2rem}.heading p:last-child{margin-top:2px}
+ .header{padding-top:7px;padding-bottom:7px}.clock{padding:3px 13px}.clock strong{font-size:1.4rem}
+ .match-settings{margin-bottom:8px}.layout{grid-template-columns:minmax(0,1fr) 220px;align-items:start}
+ .arena{width:min(100%,var(--fit-width,calc((100dvh - 320px)*1.05)));justify-self:center}
+ .arena-head,.actions{padding:6px 10px}.game-switch{padding-top:5px;padding-bottom:5px}
+}
+@media(max-width:480px){.match-settings{gap:6px;flex-wrap:wrap}}
