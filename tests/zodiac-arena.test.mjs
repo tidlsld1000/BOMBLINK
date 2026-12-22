@@ -60,7 +60,7 @@ test('Defaults to 1 vs 1 and supports every equal team size before play',()=>{
 test('Castles supply balloons periodically and a guardian must collect one before throwing',()=>{
  const g=new ZodiacGame();g.start();g.ai=()=>{};const p=g.players[0];
  assert.equal(g.throwBall(0),false);assert.equal(g.supplies.length,2);
- p.x=2;p.y=7;advance(g,.6);g.collect(p);assert.equal(p.ammo,1);
+ const supply=g.supplies.find(s=>s.team===0);p.x=supply.x;p.y=supply.y;advance(g,.6);g.collect(p);assert.equal(p.ammo,1);
  assert.ok(g.throwBall(0));assert.equal(p.ammo,0);assert.equal(g.throwBall(0),false);
  advance(g,3.4);assert.ok(g.supplies.some(s=>s.team===0));
 });
@@ -91,11 +91,10 @@ test('Both teams throw only horizontally toward the opposite side regardless of 
   assert.equal(shot.dx,dx);assert.equal(shot.dy,0);
  }
 });
-test('Both castles supply their own side at four-second intervals',()=>{
+test('Both castles supply the field at four-second intervals',()=>{
  const g=new ZodiacGame();g.start();g.ai=()=>{};
  assert.deepEqual(g.supplies.map(s=>s.team),[0,1]);
- assert.ok(g.supplies.find(s=>s.team===0).x<12);
- assert.ok(g.supplies.find(s=>s.team===1).x>12);
+ assert.ok(g.supplies.every(s=>!wall(s.x,s.y)));
  advance(g,4);
  assert.equal(g.supplies.filter(s=>s.team===0).length,2);
  assert.equal(g.supplies.filter(s=>s.team===1).length,2);

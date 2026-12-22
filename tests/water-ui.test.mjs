@@ -33,19 +33,24 @@ test('Water UI initializes, resizes and handles a held and released space key',a
  globalThis.matchMedia=()=>({matches:true});
  globalThis.Image=class{constructor(){this.complete=true;this.naturalWidth=1448;this.naturalHeight=1086;}};
  globalThis.requestAnimationFrame=fn=>frames.push(fn);
- await import('../dist/zodiac-game.mjs');
- const frame=t=>{const fn=frames.shift();assert.ok(fn);fn(t);};
- frame(16);
- sizes[1].click();
- assert.equal(sizes[1]['aria-pressed'],'true');
- sizes[0].click();
- elements.get('start').onclick();
- const event=code=>({code,target:new Element(),repeat:false,preventDefault(){}});
- listeners.keydown(event('ArrowLeft'));
- for(let i=1;i<16;i++)frame(16+i*50);
- listeners.keyup(event('ArrowLeft'));
- listeners.keydown(event('Space'));frame(800);
- assert.match(elements.get('powerText').textContent,/놓으면/);
- listeners.keyup(event('Space'));frame(850);
- assert.doesNotMatch(elements.get('powerText').textContent,/놓으면/);
+ const random=Math.random;Math.random=()=>.999999;
+ try{
+  await import('../dist/zodiac-game.mjs');
+  const frame=t=>{const fn=frames.shift();assert.ok(fn);fn(t);};
+  frame(16);
+  sizes[1].click();assert.equal(sizes[1]['aria-pressed'],'true');sizes[0].click();
+  elements.get('start').onclick();
+  const event=code=>({code,target:new Element(),repeat:false,preventDefault(){}});
+  // The first deterministic supply is at (7,6).
+  let t=16;
+  listeners.keydown(event('ArrowRight'));
+  for(let i=0;i<18;i++){t+=50;frame(t);}
+  listeners.keyup(event('ArrowRight'));listeners.keydown(event('ArrowUp'));
+  for(let i=0;i<4;i++){t+=50;frame(t);}
+  listeners.keyup(event('ArrowUp'));
+  listeners.keydown(event('Space'));t+=50;frame(t);
+  assert.match(elements.get('powerText').textContent,/놓으면/);
+  listeners.keyup(event('Space'));t+=50;frame(t);
+  assert.doesNotMatch(elements.get('powerText').textContent,/놓으면/);
+ }finally{Math.random=random;}
 });

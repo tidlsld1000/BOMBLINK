@@ -8,9 +8,20 @@ export const ITEM_STYLE={
  shoes:['👟','#74d7ff'],fist:['✊','#ffb74d'],balloon:['💧','#4acbff'],
  hammer:['🔨','#e6b183'],blue:['💊','#48a9ff'],red:['💊','#ff5269']
 };
+// Scale around the icon centre so its landing and pickup coordinates remain unchanged.
+export function drawBalloon(c,x,y,charged=false){
+ c.save();c.translate(x,y);c.scale(2,2);
+ c.shadowBlur=7;c.shadowColor=charged?'#ffe55a':'#7de6ff';
+ oval(c,0,0,11,13,charged?'#eabf3e':'#36aee4');c.shadowBlur=0;
+ oval(c,-4,-5,4,5,'#e3faff');
+ c.beginPath();c.moveTo(-3,11);c.lineTo(3,11);c.lineTo(5,16);c.lineTo(-5,16);c.closePath();
+ c.fillStyle=charged?'#c68b26':'#2586bf';c.fill();c.restore();
+}
 export function drawSupplyItem(c,item,x,y,t){
+ if(item.type==='balloon'){drawBalloon(c,x,y);return;}
  const [icon,color]=ITEM_STYLE[item.type],bob=Math.sin(t*3+item.x)*2;
- c.save();oval(c,x,y+11,15,5,'#27486266');c.shadowColor=color;c.shadowBlur=10;
+ c.save();c.translate(x,y);c.scale(2,2);c.translate(-x,-y);
+ oval(c,x,y+11,15,5,'#27486266');c.shadowColor=color;c.shadowBlur=10;
  oval(c,x,y+bob,14,14,color);c.shadowBlur=0;oval(c,x-5,y-7+bob,4,2,'#ffffffaa');
  c.font='17px "Segoe UI Emoji", sans-serif';c.textAlign='center';c.textBaseline='middle';
  if(item.type==='blue'||item.type==='red'){

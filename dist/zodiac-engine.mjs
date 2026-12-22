@@ -1,6 +1,12 @@
 // Local water arena simulation.
 export const WIDTH=24, HEIGHT=14, DURATION=90, MAX_HP=700, WATER_LIFE=15, ELECTRIC_LIFE=5, ELECTRIC_DPS=30;
-export const SUPPLY_INTERVAL=4, MAX_SUPPLIES=2;
+export const SUPPLY_INTERVAL=4, MAX_SUPPLIES=8;
+// Interpolate between reserved grid positions at a constant speed for rendering.
+export function visualPosition(p,time){
+ const m=p.motion;if(!m)return {x:p.x,y:p.y};
+ const f=Math.max(0,Math.min(1,(time-m.at)/m.duration));
+ return {x:m.x0+(m.x1-m.x0)*f,y:m.y0+(m.y1-m.y0)*f};
+}
 export const SANTA_INTERVAL=10, SANTA_DURATION=4;
 export const ITEM_TYPES=['shoes','fist','balloon','hammer','blue','red'];
 const pick=(items,random)=>items[Math.min(items.length-1,Math.floor(random()*items.length))];
@@ -46,7 +52,7 @@ export class ZodiacGame {
   });
   this.water=new Map();this.lightning=[];this.shots=[];this.supplies=[];this.events=[];
   this.nextLightning=6;this.nextSupply=[SUPPLY_INTERVAL,SUPPLY_INTERVAL];this.serial=0;
-  this.items=[];this.flight=null;this.nextSanta=SANTA_INTERVAL;this.actions=[];
+  this.items=[];this.flight=null;this.nextSanta=SANTA_INTERVAL;this.actions=[];this.supplyZones=[[],[]];
   this.spawnSupply(0);this.spawnSupply(1);
  }
  start(){if(this.state==='ready')this.state='running';}
@@ -55,14 +61,30 @@ export class ZodiacGame {
  event(type,x,y){this.events.push({type,x,y,at:this.elapsed});}
  occupied(x,y,except){return this.players.some(p=>p.id!==except&&p.hp>0&&p.x===x&&p.y===y);}
  spawnSupply(team){
-  // Each castle sends a balloon to its two adjacent collection tiles.
-  const x=team?21:2;
-  for(const y of [7,6]){
-   if(!this.supplies.some(s=>s.team===team&&s.y===y)){
-    this.supplies.push({team,x,y,at:this.elapsed});return true;
+  // Shuffle six field regions per team so every region is visited before a repeat.
+  if(!this.supplyZones[team].length){
+   const zones=[0,1,2,3,4,5];
+   for(let i=zones.length-1;i>0;i--){
+    const j=Math.min(i,Math.floor(this.random()*(i+1)));
+    [zones[i],zones[j]]=[zones[j],zones[i]];
    }
+   this.supplyZones[team]=zones;
   }
-  return false;
+  const zone=this.supplyZones[team].shift(),col=zone%3,row=Math.floor(zone/3);
+  const candidates=[];
+  for(let y=row*7;y<(row+1)*7;y++)for(let x=col*8;x<(col+1)*8;x++){
+   if(!wall(x,y)&&!this.occupied(x,y,-1)&&!this.supplies.some(s=>s.x===x&&s.y===y)&&!this.items.some(i=>i.x===x&&i.y===y))
+    candidates.push({x,y});
+  }
+  if(!candidates.length)return false;
+  const own=this.supplies.filter(s=>s.team===team);
+  if(own.length>=MAX_SUPPLIES){
+   const oldest=own.reduce((a,b)=>a.at<=b.at?a:b);
+   this.supplies.splice(this.supplies.indexOf(oldest),1);
+  }
+  const spot=pick(candidates,this.random);
+  this.supplies.push({...spot,team,at:this.elapsed});
+  return true;
  }
  collect(p){
   const i=this.supplies.findIndex(s=>s.team===p.team&&s.x===p.x&&s.y===p.y&&this.elapsed-s.at>=.6);
@@ -107,7 +129,10 @@ export class ZodiacGame {
   if(p.reverseUntil>this.elapsed)dir=(dir+2)%4;
   p.dir=dir;const [dx,dy]=DIRECTIONS[dir],x=p.x+dx,y=p.y+dy;
   if(wall(x,y)||this.occupied(x,y,id)){p.moveCd=.1;return false;}
-  p.x=x;p.y=y;p.moveCd=.22/(p.speedUntil>this.elapsed?1.2:1)/(p.slowUntil>this.elapsed ? .7 : 1);this.collect(p);return true;
+  const origin=visualPosition(p,this.elapsed);
+  p.x=x;p.y=y;p.moveCd=.22/(p.speedUntil>this.elapsed?1.2:1)/(p.slowUntil>this.elapsed ? .7 : 1);
+  p.motion={x0:origin.x,y0:origin.y,x1:x,y1:y,at:this.elapsed,duration:p.moveCd};
+  this.collect(p);return true;
  }
  spawnLightning(){
   const spots=[];

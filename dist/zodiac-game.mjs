@@ -1,6 +1,6 @@
-import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,castleArea,castleTile,teamThrowDirection,chargePower,key} from './zodiac-engine.mjs?v=035';
-import {createWaterTexture,drawWaterSurface} from './water-surface.mjs?v=035';
-import {drawArenaSanta,drawSupplyItem,actionPhase,poseTransform,drawThrowGesture} from './zodiac-animation.mjs';
+import {ZodiacGame,GUARDIANS,WIDTH,HEIGHT,MAX_HP,DURATION,ELECTRIC_LIFE,wall,castleArea,castleTile,teamThrowDirection,chargePower,key,visualPosition} from './zodiac-engine.mjs?v=036';
+import {createWaterTexture,drawWaterSurface} from './water-surface.mjs?v=036';
+import {drawArenaSanta,drawSupplyItem,drawBalloon,actionPhase,poseTransform,drawThrowGesture} from './zodiac-animation.mjs?v=036';
 import {drawCastle3D} from './castle.mjs';
 import {drawVillageAccumulation,drawSceneSnowfall,ChristmasMusic} from './winter.mjs';
 const $=id=>document.getElementById(id);
@@ -12,7 +12,7 @@ const T=48,atlas=new Image();atlas.src='zodiac-guardians.webp';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set(),touch=new Set(),music=new ChristmasMusic();
 const sizeButtons=[...document.querySelectorAll('[data-team-size]')];
-let audio=null,sound=false,last=0,anim=0,previousState='',uiClock=0,positions=new Map(),charging=null;
+let audio=null,sound=false,last=0,anim=0,previousState='',uiClock=0,charging=null;
 const waterTexture=createWaterTexture(),waterPattern=fieldContext.createPattern(waterTexture,'repeat');
 let scaleX=1,scaleY=1;
 function ellipse(ctx,x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
@@ -61,9 +61,7 @@ function aimPreview(){
 }
 
 function guardian(p,t){
- let pos=positions.get(p.id)??{x:p.x,y:p.y};
- const blend=reduced.matches?1:Math.min(1,t*13);
- pos={x:pos.x+(p.x-pos.x)*blend,y:pos.y+(p.y-pos.y)*blend};positions.set(p.id,pos);
+ const pos=visualPosition(p,game.elapsed);
  const x=(pos.x+.5)*T,y=(pos.y+.68)*T;
  c.save();c.translate(x,y);c.scale(scaleY/scaleX,1);c.translate(-x,-y);ellipse(c,x,y+8,23,7,'#283f6070');
  c.strokeStyle=p.team?'#148a54':'#1686d0';c.lineWidth=3;c.beginPath();c.ellipse(x,y+7,22,7,0,0,Math.PI*2);c.stroke();
@@ -91,7 +89,7 @@ function guardian(p,t){
    c.strokeStyle='#d3fbff';c.lineWidth=2;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx+5,sy-6);c.lineTo(sx+2,sy-9);c.lineTo(sx+9,sy-14);c.stroke();
   }c.restore();
  }
- if(p.ammo){ellipse(c,x-23,y-35,5,6,'#4cc6f5');ellipse(c,x-25,y-37,1.5,2,'#e3faff');}
+ if(p.ammo){drawBalloon(c,x-32,y-35);}
  if(p.charged){c.save();c.shadowColor='#fff28b';c.shadowBlur=9;bolt(c,x+22,y-40,10,'#ffdc52');c.restore();}
  c.restore();
 }
@@ -107,20 +105,20 @@ function objects(){
  for(const supply of game.supplies){
   const targetX=(supply.x+.5)*T,targetY=(supply.y+.5)*T;
   const progress=game.state==='ready'?1:Math.min(1,(game.elapsed-supply.at)/.6),originX=supply.team?22.5*T:1.5*T;
-  const x=originX+(targetX-originX)*progress,y=targetY-Math.sin(progress*Math.PI)*30;
-  rounded(c,targetX-18,targetY+10,36,7,3,supply.team?'#2f9164':'#2379af');
-  c.save();c.shadowColor='#7de6ff';c.shadowBlur=7;ellipse(c,x,y,11,13,'#36aee4');
-  ellipse(c,x-4,y-5,4,5,'#e0faff');polygon(c,[[x-3,y+11],[x+3,y+11],[x+5,y+16],[x-5,y+16]],'#2586bf');c.restore();
+  const x=originX+(targetX-originX)*progress,y=7*T+(targetY-7*T)*progress-Math.sin(progress*Math.PI)*48;
+  // Team rings remain visible underneath the enlarged balloon.
+  c.strokeStyle=supply.team?'#2f9164':'#2379af';c.lineWidth=3;
+  c.beginPath();c.ellipse(targetX,targetY+16,21,7,0,0,Math.PI*2);c.stroke();
+  drawBalloon(c,x,y);
  }
  for(const l of game.lightning){
   const x=(l.x+.5)*T,y=(l.y+.5)*T;
-  c.save();c.shadowBlur=12;c.shadowColor='#ffe55a';ellipse(c,x,y,17,17,'#e8ad37');bolt(c,x,y,13,'#fff8ad');c.restore();
+  c.save();c.translate(x,y);c.scale(2,2);c.shadowBlur=6;c.shadowColor='#ffe55a';ellipse(c,0,0,17,17,'#e8ad37');bolt(c,0,0,13,'#fff8ad');c.restore();
  }
  for(const s of game.shots){
   const fraction=Math.min(1,s.steps/Math.max(1,s.distance));
   const x=(s.x+.5+s.dx*s.clock/.065)*T,y=(s.y+.5)*T-10-Math.sin(fraction*Math.PI)*32;
-  c.save();c.shadowBlur=s.charge?14:5;c.shadowColor=s.charge?'#ffdf65':'#65dcff';
-  ellipse(c,x,y,11,13,s.charge?'#ffe368':'#4ebdec');ellipse(c,x-4,y-5,4,5,'#e3faff');c.restore();
+  drawBalloon(c,x,y,s.charge);
  }
 }
 function effects(){
@@ -218,7 +216,7 @@ function updateUI(){
  for(const team of [0,1]){
   const count=game.supplies.filter(s=>s.team===team).length;
   const seconds=Math.max(0,Math.ceil(game.nextSupply[team]-game.elapsed));
-  $(team?'greenSupply':'blueSupply').textContent=(team?'그린 성 ←':'블루 성 →')+' · 물풍선 '+count+'개 · '+(count>=2?'보급칸 가득':seconds+'초 후 보급');
+  $(team?'greenSupply':'blueSupply').textContent=(team?'그린 성 ←':'블루 성 →')+' · 물풍선 '+count+'개 · '+(count>=8?'오래된 물풍선 교체':seconds+'초 후 보급');
  }
  for(const p of game.players){
   const r=roster[p.id];r.button.hidden=!p.active;r.value.textContent=Math.ceil(p.hp)+' / '+MAX_HP+(p.ammo?' ●':'')+(p.charged?' ⚡':'');r.fill.style.width=p.hp/MAX_HP*100+'%';
@@ -237,10 +235,10 @@ function updateUI(){
   }
  }
 }
-function reset(){cancelCharge();game.reset();positions.clear();keys.clear();touch.clear();updateUI();}
+function reset(){cancelCharge();game.reset();keys.clear();touch.clear();updateUI();}
 function start(){if(game.state==='ended')reset();if(game.state==='ready')game.start();else if(game.state==='paused')game.pause();updateUI();}
 for(const button of sizeButtons)button.addEventListener('click',()=>{
- if(game.setTeamSize(Number(button.dataset.teamSize))){cancelCharge();positions.clear();keys.clear();touch.clear();updateUI();}
+ if(game.setTeamSize(Number(button.dataset.teamSize))){cancelCharge();keys.clear();touch.clear();updateUI();}
 });
 $('start').onclick=start;$('reset').onclick=reset;$('pause').onclick=()=>{cancelCharge();game.pause();keys.clear();touch.clear();updateUI();};
 $('sound').onclick=async()=>{

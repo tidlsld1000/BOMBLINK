@@ -32,7 +32,7 @@ test('Shoes and blue capsules modify movement and expire',()=>{
  advance(g,10.05);p.moveCd=0;assert.ok(g.move(0,1));assert.ok(Math.abs(p.moveCd-.22)<1e-8);
 });
 test('Balloon buff grants two throws per supply for ten seconds',()=>{
- const g=fresh(),p=g.players[0];g.applyItem(p,'balloon');p.x=2;p.y=7;
+ const g=fresh(),p=g.players[0];g.applyItem(p,'balloon');const supply=g.supplies.find(s=>s.team===0);p.x=supply.x;p.y=supply.y;
  advance(g,.6);g.collect(p);assert.equal(p.ammo,2);
  assert.ok(g.throwBall(0));assert.equal(p.ammo,1);p.throwCd=0;assert.ok(g.throwBall(0));assert.equal(p.ammo,0);
  p.ammo=2;advance(g,10);assert.equal(p.ammo,1);
@@ -57,4 +57,26 @@ test('Throw poses are attached to the throwing guardian and expire',()=>{
  const g=fresh();g.players[0].ammo=1;g.throwBall(0);
  assert.equal(actionPhase(g.actions,0,0),0);assert.equal(actionPhase(g.actions,6,0),null);
  advance(g,.75);assert.equal(actionPhase(g.actions,0,g.elapsed),null);
+});
+test('Movement interpolates at constant speed and turns from the current visual position',async()=>{
+ const {visualPosition}=await import('../dist/zodiac-engine.mjs');
+ const g=fresh(),p=g.players[0];p.x=4;p.y=2;
+ assert.ok(g.move(0,1));assert.deepEqual(visualPosition(p,0),{x:4,y:2});
+ const mid=visualPosition(p,.11);assert.ok(Math.abs(mid.x-4.5)<1e-8);
+ assert.deepEqual(visualPosition(p,.22),{x:5,y:2});
+ advance(g,.25);assert.ok(g.move(0,2));
+ assert.deepEqual(visualPosition(p,g.elapsed),{x:5,y:2});
+ assert.ok(Math.abs(visualPosition(p,g.elapsed+.11).y-2.5)<1e-8);
+});
+test('Each castle visits all six field regions before repeating and caps supplies',()=>{
+ const g=fresh();g.ai=()=>{};g.supplies=[];g.supplyZones=[[],[]];
+ const zones=[new Set(),new Set()];
+ for(let i=0;i<6;i++)for(const team of [0,1]){
+  assert.ok(g.spawnSupply(team));const s=g.supplies.at(-1);
+  zones[team].add(Math.floor(s.x/8)+3*Math.floor(s.y/7));
+ }
+ assert.deepEqual(zones.map(s=>s.size),[6,6]);
+ for(let i=0;i<12;i++)g.spawnSupply(0);
+ assert.equal(g.supplies.filter(s=>s.team===0).length,8);
+ assert.equal(new Set(g.supplies.map(s=>s.x+','+s.y)).size,g.supplies.length);
 });
