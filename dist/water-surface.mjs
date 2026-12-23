@@ -1,3 +1,4 @@
+import {electricPulse} from './water-visual-style.mjs?v=056';
 // Water is painted in world coordinates so adjacent tiles share the same reflections.
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 function ellipse(c,x,y,rx,ry,fill){
@@ -53,15 +54,15 @@ export function drawWaterSurface(c,water,elapsed,texture,texturePattern,t=48,red
    ellipse(c,cx-1,cy-1,1.5,.65,'#e9fbffb0');
   }
   if(w.electric){
-   c.fillStyle='#79edff32';c.fillRect(x,y,t,t);
+   c.fillStyle='rgba(255,213,25,'+electricPulse(elapsed,reduced)+')';c.fillRect(x,y,t,t);
    const f=reduced?0:Math.floor(phase*8)%3;
    c.beginPath();c.moveTo(x+3,y+29);c.lineTo(x+15,y+18+f*2);
    c.lineTo(x+21,y+25);c.lineTo(x+29,y+13);c.lineTo(x+44,y+8);
-   c.strokeStyle='#e7fdff';c.shadowColor='#69eaff';c.shadowBlur=8;c.lineWidth=2;c.stroke();
+   c.strokeStyle='#fffce0';c.shadowColor='#ffd018';c.shadowBlur=12;c.lineWidth=2.7;c.stroke();
   }
   c.restore();
   // Bright waterline only along exposed sides.
-  c.save();c.strokeStyle='#d9f6ff9c';c.lineWidth=1.2;c.beginPath();
+  c.save();c.strokeStyle=w.electric?'#fff39b':'#d9f6ff9c';c.lineWidth=w.electric?2:1.2;c.beginPath();
   if(open(0,-1)){c.moveTo(x+3,y+2);c.quadraticCurveTo(x+t*.45,y,x+t-3,y+2);}
   if(open(-1,0)){c.moveTo(x+2,y+3);c.lineTo(x+2,y+t-3);}
   if(open(1,0)){c.moveTo(x+t-2,y+3);c.lineTo(x+t-2,y+t-3);}

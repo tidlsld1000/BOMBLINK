@@ -2,20 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ZodiacGame,WIDTH,HEIGHT,DURATION,OBSTACLES,obstacleAt,glacierTile,glacierStrength,wall,DIRECTIONS} from '../dist/zodiac-engine.mjs';
 import {startServer} from '../server/index.mjs';
-test('Ice guardians, decorated trees and houses have solid symmetric footprints',()=>{
- assert.deepEqual(new Set(OBSTACLES.map(o=>o.type)),new Set(['christmas','santa','house']));
- for(const o of OBSTACLES){
-  const mirror=OBSTACLES.find(q=>q.type===o.type&&q.x===WIDTH-o.x-o.w&&q.y===o.y);
-  assert.ok(mirror);
-  for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++){
-   assert.equal(obstacleAt(x,y),o);assert.ok(wall(x,y));
-  }
+test('Redesigned glacier field is clear except for castles and the center wall',()=>{
+ assert.equal(OBSTACLES.length,0);
+ for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
+  assert.equal(obstacleAt(x,y),undefined);
+  if(x>=2&&x<=10)assert.equal(wall(x,y),false);
+  if(x>=13&&x<=21)assert.equal(wall(x,y),false);
  }
  const g=new ZodiacGame({teamSize:6});
  assert.ok(g.players.filter(p=>p.active).every(p=>!wall(p.x,p.y)));
 });
 test('The glacier seals every crossing until the end and melts gradually',()=>{
- for(let y=0;y<HEIGHT;y++)for(const x of [11,12]){
+ for(let y=0;y<HEIGHT;y++)for(const x of [11]){
   assert.ok(glacierTile(x,y));
   for(const time of [0,30,60,89.99])assert.ok(wall(x,y,time));
   assert.equal(wall(x,y,DURATION),false);
@@ -32,7 +30,7 @@ test('Each team can reach every free tile in its own half without crossing the g
   }
   for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
    if(wall(x,y))continue;
-   assert.equal(seen.has(x+','+y),team?x>=13:x<=10,'tile '+x+','+y);
+   assert.equal(seen.has(x+','+y),team?x>=12:x<=10,'tile '+x+','+y);
   }
   assert.ok(queue.some(p=>p.y===0)&&queue.some(p=>p.y===HEIGHT-1));
  }

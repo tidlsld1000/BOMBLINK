@@ -24,6 +24,7 @@ test('Water UI initializes, resizes and handles a held and released space key',a
  village.complete=sky.complete=true;village.naturalWidth=sky.naturalWidth=1200;
  globalThis.HTMLElement=Element;
  globalThis.document={
+  body:new Element('body'),
   getElementById(id){if(!elements.has(id))elements.set(id,new Element(id==='field'||id==='villageSnow'?'canvas':'div'));return elements.get(id);},
   createElement:tag=>new Element(tag),
   querySelector:s=>s==='.scene img'?village:sky,
@@ -44,7 +45,7 @@ test('Water UI initializes, resizes and handles a held and released space key',a
   // The first deterministic supply is at (3,6), directly above the spawn.
   let t=16;
   listeners.keydown(event('ArrowUp'));
-  for(let i=0;i<1;i++){t+=50;frame(t);}
+  for(let i=0;i<4;i++){t+=50;frame(t);}
   listeners.keyup(event('ArrowUp'));
   for(let i=0;i<12;i++){t+=50;frame(t);}
   listeners.keydown(event('Space'));t+=50;frame(t);

@@ -9,7 +9,7 @@ const advance=(g,s,control={})=>{for(let i=0;i<Math.round(s/.05);i++)g.step(.05,
 test('Twelve guardians start with 700 HP in two teams of six',()=>{
  const g=fresh();assert.equal(GUARDIANS.length,12);
  assert.deepEqual(g.totals(),[4200,4200]);assert.ok(g.players.every(p=>p.hp===MAX_HP&&!wall(p.x,p.y)));
- assert.ok(wall(11,5)&&wall(12,5));assert.ok(wall(11,3)&&wall(12,3));
+ assert.ok(wall(11,5)&&!wall(12,5));assert.ok(wall(11,3)&&!wall(12,3));
 });
 test('Lightning appears every six seconds and is collected on contact',()=>{
  const g=fresh();advance(g,5.95);assert.equal(g.lightning.length,0);
@@ -18,10 +18,10 @@ test('Lightning appears every six seconds and is collected on contact',()=>{
  assert.equal(p.charged,true);assert.equal(g.lightning.length,0);
  advance(g,6);assert.ok(g.lightning.length>=1);
 });
-test('A kicked balloon consumes charge and wets nine tiles for fifteen seconds',()=>{
+test('A kicked balloon consumes charge and wets six tiles for fifteen seconds',()=>{
  const g=fresh(),p=g.players[0];p.x=2;p.y=6;p.dir=1;p.charged=true;p.ammo=1;
  g.ai=()=>{};assert.ok(g.kick(0));assert.equal(p.charged,false);
- advance(g,1);assert.equal(g.water.size,9);
+ advance(g,1.1);assert.equal(g.water.size,6);
  for(const w of g.water.values()){assert.equal(w.electric,!wall(w.x,w.y));assert.ok(Math.abs(w.expires-g.elapsed-WATER_LIFE)<1);}
  advance(g,15);assert.equal(g.water.size,0);
 });
@@ -69,17 +69,18 @@ test('Electricity lasts five seconds and newly connected water inherits the rema
  g.impact({team:0,dx:1,dy:0,charge:true},13,4);
  const original=g.water.get(key(13,4)).electricUntil;assert.equal(original,5);
  advance(g,2);
- g.impact({team:0,dx:1,dy:0,charge:false},16,4);
- assert.equal(g.water.get(key(16,4)).electricUntil,original);
- const p=g.players[0];p.x=16;p.y=4;const hp=p.hp;advance(g,1);
+ g.impact({team:0,dx:1,dy:0,charge:false},14,4);
+ assert.equal(g.water.get(key(14,4)).electricUntil,original);
+ const p=g.players[0];p.x=14;p.y=4;const hp=p.hp;advance(g,1);
  assert.ok(Math.abs(p.hp-(hp-30))<1e-6);
- advance(g,2.1);assert.equal(g.water.get(key(16,4)).electric,false);
- const after=p.hp;advance(g,1);assert.equal(p.hp,after);assert.ok(g.water.has(key(16,4)));
+ advance(g,2.1);assert.equal(g.water.get(key(14,4)).electric,false);
+ const after=p.hp;advance(g,1);assert.equal(p.hp,after);assert.ok(g.water.has(key(14,4)));
 });
 test('Balloon impact produces splash or shock events on an opponent tile',()=>{
  const g=new ZodiacGame();g.start();g.ai=()=>{};const p=g.players[0],enemy=g.players[6];
  p.x=5;p.y=0;p.dir=1;p.ammo=1;p.charged=true;enemy.x=15;enemy.y=0;
- assert.ok(g.throwBall(0,.2));advance(g,.7);
+ const targets=g.throwTargets(0),index=targets.findIndex(t=>t.x===15);
+ assert.ok(g.throwBall(0,index/(targets.length-1)));advance(g,.7);
  assert.ok(g.events.some(e=>e.type==='shock'&&e.x===15&&e.y===0));
  assert.equal(g.water.get(key(15,0)).electric,true);
 });
@@ -118,16 +119,16 @@ test('Power selects the landing distance exclusively in enemy territory for both
    p.ammo=1;p.throwCd=0;assert.ok(g.throwBall(id,power));
    const shot=g.shots.at(-1),target=targets[Math.round(power*(targets.length-1))];
    assert.equal(shot.targetX,target.x);assert.equal(shot.targetY,p.y);
-   assert.ok(id===0?shot.targetX>=13:shot.targetX<=10);
+   assert.ok(id===0?shot.targetX>=12:shot.targetX<=10);
   }
  }
  advance(g,2);
- for(const w of g.water.values())assert.ok(w.x<=10||w.x>=13);
+ for(const w of g.water.values())assert.ok(w.x<=10||w.x>=12);
 });
 test('Splash cannot wet the thrower side, including when landing near the center',()=>{
  const g=new ZodiacGame();g.start();g.ai=()=>{};
  g.impact({team:0,dx:1,dy:0,charge:true},13,4);
- assert.ok([...g.water.values()].every(w=>w.x>=13));
+ assert.ok([...g.water.values()].every(w=>w.x>=12));
  const before=g.water.size;g.impact({team:0,dx:1,dy:0},5,4);
  assert.equal(g.water.size,before);
  const p=g.players[0];p.x=23;p.y=0;p.ammo=1;

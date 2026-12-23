@@ -151,7 +151,7 @@ export function villageSnowSurface(x,progress,height=440,finalSurface=105){
  const noise=u=>{const i=Math.floor(u),f=u-i,t=f*f*(3-2*f);return hash(i+1800)*(1-t)+hash(i+1801)*t-.5};
  return base+(8+22*p)*noise(x/145+2)+(4+8*p)*noise(x/53+19);
 }
-export function drawVillageAccumulation(c,progress,width=1200,height=440,finalSurface=105){
+export function drawVillageAccumulation(c,progress,width=1200,height=440,finalSurface=105,whiteout=false){
  const p=Math.max(0,Math.min(1,progress));
  if(p<=0)return;
  const surface=x=>villageSnowSurface(x/width*1200,p,height,finalSurface);
@@ -163,8 +163,8 @@ export function drawVillageAccumulation(c,progress,width=1200,height=440,finalSu
  }
  c.lineTo(width,height);c.closePath();
  const shade=c.createLinearGradient(0,Math.max(0,surface(width/2)-8),0,height);
- shade.addColorStop(0,'#ffffff');shade.addColorStop(.12,'#f2f8ff');
- shade.addColorStop(.45,'#dfedfa');shade.addColorStop(1,'#c4d9ed');
+ shade.addColorStop(0,'#ffffff');shade.addColorStop(.12,whiteout?'#fcfdff':'#f2f8ff');
+ shade.addColorStop(.45,whiteout?'#f0f7ff':'#dfedfa');shade.addColorStop(1,whiteout?'#e2edf8':'#c4d9ed');
  c.fillStyle=shade;c.fill();c.clip();
  // Uneven, softly shaded drifts break up the advancing snow surface.
  for(let i=0;i<24;i++){
@@ -212,14 +212,25 @@ function deer(c,phase){
  c.save();c.shadowColor='#ff4f40';c.shadowBlur=10;ellipse(c,43,-13,4.8,4.5,'#e52d3c');ellipse(c,41.5,-14.5,1.35,1.3,'#fff6e9');c.restore();
  line(c,[[11,-12],[18,0]],'#bd2c3d',4);ellipse(c,14,0,3,3.6,'#ffd268');
 }
-function santa(c){
+function santa(c,withSack=false){
  // Sleigh's curved original wooden runners.
  line(c,[[-47,15],[-39,25],[22,25],[44,13],[46,5]],'#b08942',4.2);
  line(c,[[-32,12],[-28,24],[18,24],[23,14]],'#eecb72',3);
  shape(c,[[-51,-8],[45,-8],[34,8],[20,17],[-31,17],[-44,9]],'#b82d3d','#7f2939',2);
  shape(c,[[-47,-4],[36,-4],[29,5],[-39,5]],'#e65a5b');
  line(c,[[-46,-6],[37,-6],[42,-10]],'#ffe0a0',3);
- gift(c,-45,-17,17,16,'#548c78');gift(c,-29,-23,15,22,'#d9a746');
+ if(withSack){
+  // A tied, bulging gift sack behind Santa, seated in the back of the sleigh.
+  const fabric=c.createLinearGradient(-65,-48,-14,8);
+  fabric.addColorStop(0,'#ffe0a1');fabric.addColorStop(.35,'#c28a50');fabric.addColorStop(1,'#78502e');
+  c.beginPath();c.moveTo(-44,-51);c.bezierCurveTo(-69,-38,-72,-10,-59,1);
+  c.bezierCurveTo(-48,11,-17,7,-14,-8);c.bezierCurveTo(-9,-27,-25,-43,-34,-50);
+  c.closePath();c.fillStyle=fabric;c.fill();c.strokeStyle='#795032';c.lineWidth=1.7;c.stroke();
+  shape(c,[[-44,-51],[-52,-65],[-39,-61],[-29,-66],[-34,-50]],'#d4a06a','#80532f',1.5);
+  line(c,[[-47,-50],[-33,-50]],'#d94536',4);line(c,[[-40,-50],[-48,-41],[-51,-44],[-42,-49],[-32,-42]],'#e24a3c',2.5);
+  line(c,[[-47,-39],[-53,-25],[-55,-10]],'#efd0a277',2);
+  gift(c,-37,-16,17,16,'#548c78');
+ }else{gift(c,-45,-17,17,16,'#548c78');gift(c,-29,-23,15,22,'#d9a746');}
  // Santa's coat, mittens, white trim, hat and beard.
  ellipse(c,2,-18,23,20,'#d33b44','#9f2735',1.4);
  line(c,[[-15,-5],[20,-5]],'#fcfeff',5);
@@ -315,9 +326,28 @@ export class ChristmasMusic {
 }
 
 // Shared sleigh artwork for the water arena.
+export const SLEIGH_REINDEER=Object.freeze([{x:105,y:-8,phase:0},{x:200,y:-12,phase:1.7}]);
 export function drawSantaSleigh(c,phase=0){
  for(let i=0;i<8;i++)star(c,-115-i*8,8+Math.sin(phase*.25+i)*5,2+i%2,'#ffe18c');
- c.save();c.translate(-25,0);santa(c);c.restore();
- c.save();c.translate(105,-8);deer(c,phase);c.restore();
- c.beginPath();c.moveTo(14,-19);c.quadraticCurveTo(50,-2,119,-11);c.lineWidth=1.5;c.strokeStyle='#995b49';c.stroke();
+ // Tandem reins connect Santa's sleigh with the two independently running reindeer.
+ c.save();c.strokeStyle='#995b49';c.lineWidth=1.8;c.beginPath();c.moveTo(14,-19);
+ c.quadraticCurveTo(55,-1,119,-11);c.quadraticCurveTo(159,0,214,-15);c.stroke();
+ c.beginPath();c.moveTo(14,-16);c.quadraticCurveTo(58,4,119,-8);c.quadraticCurveTo(161,4,214,-12);c.stroke();c.restore();
+ c.save();c.translate(-25,0);santa(c,true);c.restore();
+ for(const r of SLEIGH_REINDEER){c.save();c.translate(r.x,r.y);deer(c,phase+r.phase);c.restore();}
+}
+
+// One shooting star at a time, every twelve seconds; never a static sky mark.
+export function shootingStarAt(time,width,reduced=false){
+ if(reduced||!Number.isFinite(time)||time<5)return null;
+ const phase=(time-5)%12;if(phase>=1.25)return null;
+ const f=phase/1.25;return {x:width*(.83-.43*f),y:30+72*f,opacity:Math.sin(Math.PI*f)};
+}
+export function drawShootingStar(c,time,width,reduced=false){
+ const p=shootingStarAt(time,width,reduced);if(!p)return;
+ c.save();c.globalAlpha=p.opacity;c.shadowColor='#fff3b5';c.shadowBlur=8;
+ const g=c.createLinearGradient(p.x,p.y,p.x+70,p.y-25);
+ g.addColorStop(0,'#fffbe5');g.addColorStop(1,'#fff5cb00');
+ c.strokeStyle=g;c.lineWidth=2.5;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+70,p.y-25);c.stroke();
+ c.fillStyle='#fff8dd';c.beginPath();c.arc(p.x,p.y,3.5,0,Math.PI*2);c.fill();c.restore();
 }

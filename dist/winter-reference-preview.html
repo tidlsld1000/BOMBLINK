@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BOMBLINK · 그래픽 비교 시연</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111d33;color:#edf4ff;font:15px system-ui,sans-serif}main{max-width:1500px;margin:auto;padding:14px}header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px}h1{font-size:19px;margin:0}.stage{position:relative;width:100%;aspect-ratio:1672/941;overflow:hidden;border-radius:14px;background:#406ca7;box-shadow:0 12px 35px #0005}canvas{position:absolute;inset:0;width:100%;height:100%}.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}button,select{border:1px solid #526984;color:#edf4ff;background:#213a57;border-radius:9px;padding:10px 15px;font:inherit;cursor:pointer}button.primary{background:#bfe7ff;color:#142949;border:0;font-weight:700}button[aria-pressed="true"]{background:#2d6592;border-color:#9dd8ff}p{margin:8px 0;color:#b9c8df;line-height:1.5}#status{font-size:13px;color:#a9ccee}.spacer{flex:1} @media(max-width:600px){main{padding:8px}button,select{padding:8px 10px}h1{font-size:16px}}
+</style></head><body><main>
+<header><h1>BOMBLINK · 원본 분위기 시연</h1><span id="status">불러오는 중</span></header>
+<div class="stage">
+<canvas id="scene" width="1672" height="941" aria-label="표준 겨울 마을과 빙하 경기장"></canvas>
+<canvas id="particles" width="1672" height="941" aria-hidden="true"></canvas>
+</div>
+<div class="controls">
+<button class="primary" id="replay">몬스터 등장 효과</button>
+<button id="pause" aria-pressed="true">계속 재생</button>
+<button id="freeze">완성 모습 보기</button>
+<button id="center" aria-pressed="true">사진 구도</button>
+<button id="upper" aria-pressed="false">위에서 네 번째 빙벽</button>
+<label>몬스터 <select id="monster"><option value="0">흰 눈몬스터</option><option value="1">파란 눈몬스터</option><option value="2">초록 숲몬스터</option><option value="3">보라 부엉이</option><option value="4">하얀 여우</option></select></label>
+<button id="clear">배경만 보기</button>
+</div>
+<p>방향키로 소 캐릭터를 이동할 수 있습니다. 몬스터 이벤트는 15초 간격으로 나타납니다. 정적인 원본 분위기 배경, 원근을 적용한 캐릭터 이미지 및 입체 얼음 파편의 비교용 시연입니다. 실제 경기 규칙과는 연결하지 않았습니다.</p>
+</main>
+<script>
+const W=1672,H=941,canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d'),glCanvas=document.querySelector('#particles');
+const status=document.querySelector('#status');
+const paths={arena:'winter-reference-arena.png',crater:'winter-reference-crater.png',players:'winter-characters.png',monsters:'winter-monsters-v050.png'};
+const images={};
+const load=Object.entries(paths).map(([key,path])=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{images[key]=img;resolve()};img.onerror=reject;img.src=path}));
+const playerBounds=[[111,142,481,584],[91,91,468,584],[89,150,446,584],[87,175,439,584]];
+const monsterBounds=[[17,125,431,562],[17,188,434,571],[35,136,413,562],[1,194,434,564],[1,142,424,574]];
+const players=[{x:380,y:505,id:0},{x:390,y:760,id:1},{x:1280,y:505,id:2},{x:1250,y:760,id:3}];
+let upper=false,paused=true,backgroundOnly=false,clock=0,last=null,monsterAt=-3.4,next=11.6,kind=0;
+const keys=new Set();
+function sprite(sheet,bounds,n,id,x,y,h,angle=0){
+ const [a,b,c,d]=bounds[id],sx=Math.round(id*sheet.width/n)+a;
+ const sw=c-a,sh=d-b,w=h*sw/sh;
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+ ctx.drawImage(sheet,sx,b,sw,sh,-w/2,-h,w,h);ctx.restore();
+ return w;
+}
+function shadow(x,y,rx,ry,alpha=.37){
+ ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);const g=ctx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba(16,48,108,'+alpha+')');g.addColorStop(1,'rgba(16,48,108,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function balloon(x,y,size,team){
+ ctx.save();ctx.translate(x,y);ctx.rotate(-.18);let g=ctx.createRadialGradient(-size*.35,-size*.35,1,0,0,size);
+ g.addColorStop(0,team?'#dcff9b':'#c9f8ff');g.addColorStop(.30,team?'#74d72e':'#34c2ff');g.addColorStop(1,team?'#1c7e17':'#135ec8');
+ ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,size,size*.88,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=team?'#328b2a':'#117ad2';ctx.beginPath();ctx.moveTo(size*.88,-4);ctx.lineTo(size*1.22,-7);ctx.lineTo(size*1.16,6);ctx.closePath();ctx.fill();ctx.restore();
+}
+let gl=null,program=null,buf=null,attrP,attrC;
+function initGL(){
+ try{
+  gl=glCanvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});
+  if(!gl)return false;
+  function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+  const vs=shader(gl.VERTEX_SHADER,'attribute vec3 pos;attribute vec4 color;varying vec4 v;void main(){float w=1.0+pos.z/1500.0;gl_Position=vec4(pos.x*w,pos.y*w,clamp(pos.z/1000.0,-0.9,0.9)*w,w);v=color;}');
+  const fs=shader(gl.FRAGMENT_SHADER,'precision mediump float;varying vec4 v;void main(){gl_FragColor=v;}');
+  program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);buf=gl.createBuffer();attrP=gl.getAttribLocation(program,'pos');attrC=gl.getAttribLocation(program,'color');gl.enableVertexAttribArray(attrP);gl.enableVertexAttribArray(attrC);
+  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,0);gl.viewport(0,0,W,H);return true;
+ }catch(e){console.error(e);gl=null;return false;}
+}
+const hasGL=initGL();
+// Real 3D mesh shards with model-space rotation, ballistic velocity and perspective projection.
+const vertices=[[0,1.4,0],[0,-1.2,0],[.8,0,0],[0,0,.62],[-.8,0,0],[0,0,-.62]];
+const faces=[[0,2,3],[0,3,4],[0,4,5],[0,5,2],[1,3,2],[1,4,3],[1,5,4],[1,2,5]];
+const facets=[[.83,.97,1],[.29,.65,.96],[.46,.80,1],[.71,.94,1],[.18,.43,.82],[.40,.78,.98],[.15,.51,.88],[.51,.84,1]];
+const shards=Array.from({length:38},(_,i)=>({a:i*2.399963,vel:65+(i*41)%132,up:160+(i*19)%160,size:5+(i*19)%13,phase:i*.61}));
+function rotate(p,ax,ay,az){
+ let [x,y,z]=p;[y,z]=[y*Math.cos(ax)-z*Math.sin(ax),y*Math.sin(ax)+z*Math.cos(ax)];[x,z]=[x*Math.cos(ay)+z*Math.sin(ay),-x*Math.sin(ay)+z*Math.cos(ay)];[x,y]=[x*Math.cos(az)-y*Math.sin(az),x*Math.sin(az)+y*Math.cos(az)];return [x,y,z];
+}
+function renderShards(age,x,y){
+ if(gl)gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const t=age<2?age-.30:age>=4?age-4:-1;
+ if(t<0||t>1.45||backgroundOnly)return;
+ const data=[],triangles=[];
+ shards.forEach((s,i)=>{
+  const z=Math.sin(s.a)*(100+s.vel*t),px=Math.cos(s.a)*(80+s.vel*t),height=Math.max(0,s.up*t-148*t*t),size=s.size*(1-t*.37);
+  let opacity=Math.min(1,(1.45-t)*2.8);
+  const pts=vertices.map(v=>{const [vx,vy,vz]=rotate(v.map(q=>q*size),s.phase+t*2,s.phase+t*3,t*4);let zz=z+vz,scale=1/(1+zz/1500);
+   let sx=x+(px+vx)*scale,sy=y+(z*.47-height-vy)*scale;
+   return [2*sx/W-1,1-2*sy/H,-zz];});
+  faces.forEach((f,j)=>{
+   const points=f.map(k=>pts[k]);f.forEach(k=>data.push(...pts[k],...facets[j],opacity));
+   triangles.push({p:points,depth:points.reduce((a,v)=>a+v[2],0)/3,color:facets[j],opacity});
+  });
+ });
+ if(!gl){
+  triangles.sort((a,b)=>b.depth-a.depth);
+  ctx.save();
+  for(const tri of triangles){
+   ctx.globalAlpha=tri.opacity;
+   ctx.fillStyle='rgb('+tri.color.map(c=>Math.round(c*255)).join(',')+')';
+   ctx.beginPath();
+   tri.p.forEach((p,i)=>{const x=(p[0]+1)*W/2,y=(1-p[1])*H/2;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+   ctx.closePath();ctx.fill();
+  }
+  ctx.restore();return;
+ }
+ gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);gl.vertexAttribPointer(attrP,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(attrC,4,gl.FLOAT,false,28,12);gl.drawArrays(gl.TRIANGLES,0,data.length/7);
+}
+function drawCrater(x,y,w,h,a,part){
+ const im=images.crater,cut=Math.round(im.height*.60);
+ ctx.save();ctx.globalAlpha=a;
+ if(part===0)ctx.drawImage(im,0,0,im.width,cut,x-w/2,y-h*.77,w,h*.60);
+ else ctx.drawImage(im,0,cut,im.width,im.height-cut,x-w/2,y-h*.77+h*.60,w,h*.40);
+ ctx.restore();
+}
+function monster(age){
+ if(age<0||age>=4.7)return;
+ const x=836,y=upper?439:637,hmax=upper?330:402;
+ const grow=Math.min(1,Math.max(0,age/2)),ease=grow*grow*(3-2*grow),ring=Math.min(1,Math.max(0,(age-.1)/.65)),fade=age>=4?Math.max(0,1-(age-4)/.7):1;
+ const ch=upper?260:322,cw=upper?480:575;
+ shadow(x,y+15,cw*.40,ch*.24,.48*ring*fade);
+ drawCrater(x,y+37,cw,ch,ring*fade,0);
+ if(age<4){
+  const angle=age>=2?Math.sin((age-2)*9)*.035:0;
+  sprite(images.monsters,monsterBounds,5,kind,x,y-5+Math.sin(clock*4)*2,hmax*ease,angle);
+ }
+ drawCrater(x,y+37,cw,ch,ring*fade,1);
+ if(age>=2&&age<3.2){
+  const t=(age-2)/1.2;
+  for(const side of [-1,1]){
+   const px=x+side*(80+440*t),py=y-210-Math.sin(t*Math.PI)*100+235*t;
+   ctx.save();ctx.translate(px,py);ctx.rotate(side*t*2);ctx.fillStyle=side<0?'#ffcc52':'#ee6574';ctx.fillRect(-14,-14,28,28);ctx.fillStyle='#fff0c6';ctx.fillRect(-3,-14,6,28);ctx.fillRect(-14,-3,28,6);ctx.restore();
+  }
+ }
+ if(age>=4){ctx.save();ctx.globalAlpha=fade;ctx.font='900 72px system-ui';ctx.textAlign='center';ctx.lineWidth=8;ctx.strokeStyle='#fff';ctx.strokeText('펑!',x,y-180);ctx.fillStyle='#ff8b22';ctx.fillText('펑!',x,y-180);ctx.restore();}
+}
+function draw(t){
+ if(last===null)last=t;
+ const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(!paused){clock+=dt;if(clock>=next){monsterAt=next;next+=15;}const p=players[0];p.x=Math.min(750,Math.max(265,p.x+((keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0))*240*dt));p.y=Math.min(810,Math.max(408,p.y+((keys.has('ArrowDown')?1:0)-(keys.has('ArrowUp')?1:0))*210*dt));}
+ ctx.clearRect(0,0,W,H);ctx.drawImage(images.arena,0,0,W,H);
+ const age=clock-monsterAt;
+ if(!backgroundOnly){
+  const order=players.slice().sort((a,b)=>a.y-b.y);let md=false;
+  const anchor=upper?439:637;
+  for(const p of order){
+   if(!md&&p.y>anchor){monster(age);md=true;}
+   const scale=(p.y-340)/500,hh=(155+scale*45)*(p.id===1?1.08:1),bob=paused?0:Math.sin(clock*4+p.id*2)*2;
+   shadow(p.x,p.y+3,90,24,.38);
+   sprite(images.players,playerBounds,4,p.id,p.x,p.y+bob,hh);
+   let px=p.x+[-74,74,-75,-75][p.id],py=p.y-hh*.47;
+   balloon(px,py,20+scale*4,p.id>=2);
+  }
+  if(!md)monster(age);
+  balloon(233,733,24,false);balloon(275,720,24,false);balloon(1400,720,24,true);balloon(1450,734,24,true);
+ }
+ renderShards(age,836,upper?439:637);
+ status.textContent=(hasGL?'WebGL 입체 파편':'소프트웨어 입체 파편')+(paused?' · 일시정지':' · 다음 등장 '+Math.max(0,Math.ceil(next-clock))+'초');
+ requestAnimationFrame(draw);
+}
+function setPause(value){
+ paused=value;const b=document.querySelector('#pause');b.textContent=paused?'계속 재생':'일시정지';b.setAttribute('aria-pressed',String(paused));
+}
+function showCharacters(){backgroundOnly=false;document.querySelector('#clear').textContent='배경만 보기';}
+function replay(){monsterAt=clock;next=clock+15;showCharacters();setPause(false);}
+function freeze(){monsterAt=clock-3.4;next=monsterAt+15;showCharacters();setPause(true);}
+document.querySelector('#replay').onclick=replay;
+document.querySelector('#freeze').onclick=freeze;
+document.querySelector('#pause').onclick=()=>setPause(!paused);
+function setPosition(v){upper=v;document.querySelector('#center').setAttribute('aria-pressed',String(!v));document.querySelector('#upper').setAttribute('aria-pressed',String(v));freeze();}
+document.querySelector('#center').onclick=()=>setPosition(false);
+document.querySelector('#upper').onclick=()=>setPosition(true);
+document.querySelector('#monster').onchange=(e)=>{kind=Number(e.target.value);freeze();};
+document.querySelector('#clear').onclick=(e)=>{backgroundOnly=!backgroundOnly;e.target.textContent=backgroundOnly?'캐릭터 표시':'배경만 보기';};
+window.addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')&&e.target.tagName!=='SELECT'){e.preventDefault();keys.add(e.key);}});
+window.addEventListener('keyup',e=>keys.delete(e.key));window.addEventListener('blur',()=>keys.clear());
+Promise.all(load).then(()=>requestAnimationFrame(draw)).catch(()=>{status.textContent='이미지를 읽을 수 없습니다.';});
+</script></body></html>

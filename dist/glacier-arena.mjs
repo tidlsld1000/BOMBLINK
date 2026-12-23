@@ -1,5 +1,5 @@
 // Canvas illustrations for the winter arena. All footprints match engine collisions.
-import {OBSTACLES,glacierStrength,HEIGHT} from './zodiac-engine.mjs?v=047';
+import {OBSTACLES,glacierStrength,HEIGHT} from './zodiac-engine.mjs?v=052';
 const TAU=Math.PI*2;
 function shape(c,points,color,stroke=null){
  c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -105,7 +105,7 @@ export function drawObstacle(c,o,tile){
 export function drawGlacierRow(c,row,time,tile,reduced=false){
  const strength=glacierStrength(time);if(strength<=0)return;
  const h=tile*(.12+.95*strength),y=(row+1)*tile-2;
- c.save();c.translate(11*tile,y);
+ c.save();c.translate(11*tile,y);c.scale(.5,1);
  oval(c,tile,0,tile*1.12,6,'#7eb6d776');
  const face=c.createLinearGradient(0,-h,0,1);
  face.addColorStop(0,'#a5edff');face.addColorStop(.46,'#57b8e0');face.addColorStop(1,'#388dbd');
@@ -113,6 +113,12 @@ export function drawGlacierRow(c,row,time,tile,reduced=false){
  shape(c,[[0,-h],[tile*.75,-h*1.1],[tile*2,-h],[tile*1.2,-h*.81]],'#d4f8ff','#a0e4f5');
  line(c,[[tile*.55,-h*.91],[tile*.36,-h*.53],[tile*.72,-h*.36],[tile*.57,-h*.11]],'#c2f1ff',1.7);
  line(c,[[tile*1.52,-h*.82],[tile*1.3,-h*.5],[tile*1.56,-h*.27]],'#277fae',1.6);
+ // Snow caps, blue crystal studs and small gold stars decorate the wall.
+ if(row%3===0){
+  oval(c,tile,-h*1.02,tile*.42,3,'#effcff');
+  shape(c,[[tile,-h*.78],[tile+6,-h*.6],[tile,-h*.42],[tile-6,-h*.6]],'#c8fbff','#8ce5fb');
+ }
+ if(row%4===2)star(c,tile*1.6,-h*.72,4,'#ffe27b');
  if(strength<.98){
   for(let i=0;i<4;i++){
    const f=reduced?i/4:(time*.65+i*.27)%1,x=tile*(.18+i*.51);

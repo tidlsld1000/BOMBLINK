@@ -20,7 +20,7 @@ test('Permanent tree divider and yellow walls match collision at all times',()=>
   }
   for(let x=0;x<WIDTH;x++)assert.equal(gardenTile(x,y),gardenTile(WIDTH-1-x,y));
  }
- assert.equal(gardenTile(6,3),'block');assert.ok(wall(6,3,0,'garden'));
+ assert.equal(gardenTile(6,4),'block');assert.ok(wall(6,4,0,'garden'));
  const g=new ZodiacGame({map:'garden'});g.start();
  for(let y=0;y<HEIGHT;y++){Object.assign(g.players[0],{x:10,y,moveCd:0});assert.equal(g.move(0,1),false);}
 });

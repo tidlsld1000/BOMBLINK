@@ -9,7 +9,7 @@ await mkdir(out,{recursive:true});
 if((await readdir(out)).length)throw new Error('Output directory must be empty');
 for(const entry of await readdir(source,{withFileTypes:true})){
  if(!entry.isFile()||entry.name==='index.html'||entry.name.startsWith('online-lab.'))continue;
- if(!/\.(mjs|css|svg|webp)$/.test(entry.name)&&!['classic.html','water.html'].includes(entry.name))continue;
+ if(!/\.(mjs|css|svg|webp|png)$/.test(entry.name)&&!['classic.html','water.html','winter-reference-preview.html'].includes(entry.name))continue;
  await copyFile(join(source,entry.name),join(out,entry.name));
 }
 // The classic page uses the local server for online play and accounts.

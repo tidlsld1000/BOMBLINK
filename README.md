@@ -1,3 +1,12 @@
+# BOMBLINK V0.5.4 — 겨울 물폭탄 경기장
+
+- 빙하 경기장에 반사되는 얼음 바닥, 눈 덮인 입체 테두리와 모서리 조명을 추가했습니다.
+- 물폭탄 플레이어는 서로 통과하며 각자 체력 700, 100 단위 체력바를 사용합니다.
+- 중앙 몬스터는 장식 연출로 표시되고 15초마다 양 팀에 아이템을 보급합니다. 산타는 10초마다 보급합니다.
+- GitHub Pages의 물폭탄 게임은 브라우저에서 실행되는 싱글 플레이어와 AI 대전입니다. 실시간 원격 대전 서버는 제공하지 않습니다.
+
+## 이전 버전 안내
+
 # BOMBLINK V0.4.2 — 마을 배치와 물풍선 속도
 
 # BOMBLINK V0.4.1 — 움직이는 겨울 마을
@@ -304,3 +313,27 @@ YouTube 플레이어를 제거했습니다. 경기 중에는 게임 내부에서
 ### V0.4.5
 
 양 팀 플레이어 확대 및 빨간 체력바 변경은 [변경 사항](docs/v0.4.5.md)을 참고하세요.
+
+### V0.5.5 – Reference-art water arena
+- Uses the approved continuous winter village and ice rink artwork with one shared perspective projection for all active player, water, item, shot and target coordinates.
+- Real game engine continues to handle health, teams, lightning, power aiming, supplies and collision. The monster event has a visual ice fracture and spinning 3D crystal meshes projected in software.
+- Optional pre-match monster position: center or fourth row from the top. The item origin follows the selected row. Monster visuals have no collision or damage. Artwork and characters are pre-rendered assets, not fully modeled real-time 3D.
+- Preserves the garden map and original classic mode.
+
+### V0.5.6 – Visual balance
+- Snow is opaque and covers the village roofs at full accumulation.
+- Player artwork is 70% of V0.5.5; pickup items and water-arena sleigh are 150%; Santa carries a tied gift sack.
+- Electric water pulses yellow, with a steady reduced-motion alternative.
+- Combat rules, collision coordinates, and the approved village/castle artwork remain unchanged.
+
+### V0.5.7 – Animated winter guardians
+- Nine supply monsters (the original five and a polar bear, penguin, red panda, seal) rotate in an interleaved order.
+- Two-second growth and item drop lead into a two-second dance (alternating hip/arm sway, shuffle, or bounce), then an ice-shard burst.
+- Four glacier guardian designs use two alternating running contact sprites and a dedicated shocked facial/limb pose, with direction and speed-dependent animation.
+- Village terrain is staggered across snowy hills, with a thin crescent in the sky. Collision and damage rules are unchanged.
+
+### V0.5.8 – Side snow, sleigh and personal HP
+- Opaque side snow banks advance down both arena edges together with village accumulation; front ice wall gains Christmas garlands, bows and wreaths.
+- Two independently paced reindeer pull the gift-sack sleigh.
+- Selected guardian HP appears in a dedicated lower HUD with 0–700 ticks at 100 HP intervals. Crossing 300 HP causes a brief shake and a persistent warning; reduced-motion mode removes shaking.
+- Player art is scaled from .7 to .5 of the original V0.5.5 size; castle collision and combat rules are unchanged.

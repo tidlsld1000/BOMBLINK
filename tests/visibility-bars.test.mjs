@@ -13,7 +13,7 @@ test('Castle health bars use twice the previous width and height and scale with 
 });
 test('Water player bars and both scoreboards have enlarged health indicators',()=>{
  const game=read('../dist/zodiac-game.mjs');
- assert.match(game,/PLAYER_DISPLAY_SCALE=2/);
+ assert.match(game,/PLAYER_DISPLAY_SCALE=2\*PLAYER_ART_SCALE/);
  assert.match(game,/rounded\(c,x-40,barY,80,10/);
  assert.match(game,/76\*Math.min\(1,p.hp\/MAX_HP\),6,3,'#f04444'/);
  assert.match(read('../dist/zodiac.css'),/\.health i,\.green \.health i\{background:#f04444\}/);

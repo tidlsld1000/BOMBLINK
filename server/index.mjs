@@ -8,8 +8,9 @@ import {AccountStore,AccountError} from './accounts.mjs';
 
 const DIST=fileURLToPath(new URL('../dist/',import.meta.url));
 const assets=new Map([
+ ['/arena-finish-v058.mjs','arena-finish-v058.mjs'],['/winter-front-wall-v058.png','winter-front-wall-v058.png'],['/arena-assets-v057.mjs','arena-assets-v057.mjs'],['/arena-motion-v057.mjs','arena-motion-v057.mjs'],['/winter-player-motion-v057.png','winter-player-motion-v057.png'],['/winter-monsters-extra-v057.png','winter-monsters-extra-v057.png'],['/winter-reference-arena-v057.png','winter-reference-arena-v057.png'],['/water-visual-style.mjs','water-visual-style.mjs'],['/reference-arena.mjs','reference-arena.mjs'],['/winter-reference-arena.png','winter-reference-arena.png'],['/winter-reference-floor.png','winter-reference-floor.png'],['/winter-reference-crater.png','winter-reference-crater.png'],['/winter-reference-preview.html','winter-reference-preview.html'],
  ['/','index.html'],['/index.html','index.html'],['/classic.html','classic.html'],['/water.html','water.html'],['/mode-select.css','mode-select.css'],['/classic-preview.svg','classic-preview.svg'],['/style.css','style.css'],
- ['/village-scene.mjs','village-scene.mjs'],['/winter-festival-village.webp','winter-festival-village.webp'],['/garden-arena.mjs','garden-arena.mjs'],['/glacier-arena.mjs','glacier-arena.mjs'],['/zodiac-animation.mjs','zodiac-animation.mjs'],['/water-surface.mjs','water-surface.mjs'],['/zodiac.css','zodiac.css'],['/zodiac-game.mjs','zodiac-game.mjs'],['/zodiac-engine.mjs','zodiac-engine.mjs'],['/zodiac-guardians.webp','zodiac-guardians.webp'],
+ ['/glacier-frame.mjs','glacier-frame.mjs'],['/ice-floor-v053.png','ice-floor-v053.png'],['/shock-voice.mjs','shock-voice.mjs'],['/arena-perspective.mjs','arena-perspective.mjs'],['/winter-monsters-v050.png','winter-monsters-v050.png'],['/winter-six-houses.png','winter-six-houses.png'],['/winter-village-v049.png','winter-village-v049.png'],['/winter-characters.png','winter-characters.png'],['/castle-winter-blue.png','castle-winter-blue.png'],['/castle-winter-green.png','castle-winter-green.png'],['/village-scene.mjs','village-scene.mjs'],['/winter-festival-village.webp','winter-festival-village.webp'],['/garden-arena.mjs','garden-arena.mjs'],['/glacier-arena.mjs','glacier-arena.mjs'],['/zodiac-animation.mjs','zodiac-animation.mjs'],['/water-surface.mjs','water-surface.mjs'],['/zodiac.css','zodiac.css'],['/zodiac-game.mjs','zodiac-game.mjs'],['/zodiac-engine.mjs','zodiac-engine.mjs'],['/zodiac-guardians.webp','zodiac-guardians.webp'],
  ['/winter-glacier-village.webp','winter-glacier-village.webp'],['/winter-village.webp','winter-village.webp'],['/winter-sky.svg','winter-sky.svg'],
  ['/house-castle.mjs','house-castle.mjs'],['/house-blue.webp','house-blue.webp'],['/house-green.webp','house-green.webp'],
  ['/festival.mjs','festival.mjs'],['/castle.mjs','castle.mjs'],['/engine.mjs','engine.mjs'],['/game.mjs','game.mjs'],['/winter.mjs','winter.mjs'],['/animals.mjs','animals.mjs'],
@@ -17,7 +18,7 @@ const assets=new Map([
  ['/winter-groove.mjs','winter-groove.mjs'],['/village-life.mjs','village-life.mjs'],['/village-people.webp','village-people.webp'],['/audio-settings.mjs','audio-settings.mjs'],['/visual-effects.mjs','visual-effects.mjs'],
  ['/online-session.mjs','online-session.mjs'],['/online-lab.html','online-lab.html'],['/online-lab.mjs','online-lab.mjs'],['/online-lab.css','online-lab.css']
 ]);
-const MIME={webp:'image/webp',svg:'image/svg+xml',html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',mjs:'text/javascript; charset=utf-8'};
+const MIME={png:'image/png',webp:'image/webp',svg:'image/svg+xml',html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',mjs:'text/javascript; charset=utf-8'};
 function sameOrigin(req){
  if(!req.headers.origin)return true; // local CLI test clients
  try{const u=new URL(req.headers.origin);return ['http:','https:'].includes(u.protocol)&&u.host===req.headers.host;}

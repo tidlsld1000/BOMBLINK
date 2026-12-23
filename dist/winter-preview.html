@@ -1,0 +1,19 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BOMBLINK 3D 경기장 시안</title>
+<style>body{margin:0;background:#101d34;color:#edf7ff;font:16px system-ui}main{max-width:1400px;margin:auto;padding:20px}h1{font-size:24px} .stage{position:relative;aspect-ratio:1400/800;background:#305777;border-radius:14px;overflow:hidden}img,canvas{position:absolute;width:100%;height:100%;inset:0}button{background:#a9e3ff;color:#10243d;border:0;border-radius:8px;padding:12px 20px;font-weight:bold;cursor:pointer}p{color:#b8cde5}</style>
+<main><h1>BOMBLINK · 3D 빙하 경기장 시안</h1><div class="stage"><img src="winter-3d-preview.png" alt="Blender로 렌더링한 빙하 경기장"><canvas width="1400" height="800"></canvas></div><p><button id="play">얼음 파괴 효과 재생</button></p><p>Blender 입체 모델 렌더와 브라우저 파편 효과를 조합한 개발 시안입니다. 기존 경기 시뮬레이션은 아직 연결하지 않았습니다.</p></main>
+<script>
+const c=document.querySelector('canvas').getContext('2d');let raf=0;
+function play(){
+ cancelAnimationFrame(raf);let start=performance.now();
+ const shards=Array.from({length:85},(_,i)=>({a:i*2.39996,v:45+((i*37)%130),s:2+i%7}));
+ function frame(now){let t=(now-start)/1000;c.clearRect(0,0,1400,800);
+ if(t>2){c.clearRect(0,0,1400,800);return;}
+ let q=Math.min(1,t/.6);c.save();c.translate(700,430);
+ c.strokeStyle='rgba(210,246,255,'+(1-q*.65)+')';c.lineWidth=2;
+ for(let i=0;i<14;i++){let a=i*2*Math.PI/14;c.beginPath();c.moveTo(Math.cos(a)*80,Math.sin(a)*32);c.lineTo(Math.cos(a+.06)*(80+q*95),Math.sin(a+.06)*(32+q*42));c.stroke()}
+ for(const p of shards){let u=Math.max(0,t-.13),x=Math.cos(p.a)*(85+p.v*u),y=Math.sin(p.a)*(34+p.v*u*.42)-125*u+70*u*u;
+ c.save();c.translate(x,y);c.rotate(p.a+u*3);c.globalAlpha=Math.max(0,1-t/2);c.fillStyle=p.s%2?'#b4edff':'#59b7ee';c.beginPath();c.moveTo(0,-p.s*1.7);c.lineTo(p.s,p.s*.5);c.lineTo(-p.s*.8,p.s);c.closePath();c.fill();c.restore();}
+ c.restore();raf=requestAnimationFrame(frame);}
+ raf=requestAnimationFrame(frame);
+}document.querySelector('#play').onclick=play;
+</script></html>

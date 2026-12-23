@@ -17,12 +17,14 @@ export function drawHouseCastle(c,area,team,tile,hp,maxHp,shield=false){
  c.fillStyle='#172b3855';c.beginPath();
  c.ellipse(b.x+b.width/2,b.y+b.height-2,b.width*.46,Math.max(3,tile*.12),0,0,Math.PI*2);c.fill();
  c.drawImage(image,b.x,b.y,b.width,b.height);
- // Keep health readable on the enlarged building.
- const barW=b.width*.82,barH=Math.max(8,tile*.16),bx=b.x+(b.width-barW)/2,by=b.y+b.height-barH-2;
- c.fillStyle='#26333d';c.fillRect(bx,by,barW,barH);
- const inset=2,ratio=Math.max(0,Math.min(1,hp/maxHp));
- c.fillStyle=team?'#45c782':'#398ff0';
- if(ratio>0)c.fillRect(bx+inset,by+inset,(barW-inset*2)*ratio,barH-inset*2);
+ // Some modes use castles only as supply points and have no castle HP.
+ if(maxHp>0){
+  const barW=b.width*.82,barH=Math.max(8,tile*.16),bx=b.x+(b.width-barW)/2,by=b.y+b.height-barH-2;
+  c.fillStyle='#26333d';c.fillRect(bx,by,barW,barH);
+  const inset=2,ratio=Math.max(0,Math.min(1,hp/maxHp));
+  c.fillStyle=team?'#45c782':'#398ff0';
+  if(ratio>0)c.fillRect(bx+inset,by+inset,(barW-inset*2)*ratio,barH-inset*2);
+ }
  if(shield){c.strokeStyle='#a8e8ff';c.lineWidth=3;c.strokeRect(b.x+1,b.y+1,b.width-2,b.height-2);}
  c.restore();return true;
 }

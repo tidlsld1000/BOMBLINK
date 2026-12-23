@@ -14,10 +14,10 @@ test('Player moves approximately twice as fast at 60 fps',()=>{
 test('All blast sizes have the requested lifetimes and persist without shortening',()=>{
  const g=new ZodiacGame();g.start();g.ai=()=>{};const p=g.players[0];
  assert.deepEqual([3,4,5,6,7].map(waterLife),[15,20,25,30,35]);
- assert.equal(blastSize(p,0),3);
+ assert.equal(blastSize(p,0),2);
  for(let n=1;n<=4;n++){g.applyItem(p,'fist');assert.equal(blastSize(p,0),3+n);}
  g.impact({team:0,size:7,charge:true},16,7);
- assert.equal(g.water.size,49);
+ assert.equal(g.water.size,56);
  const tile=g.water.get('16,7');assert.equal(tile.expires,35);
  g.impact({team:0,size:3,charge:false},16,7);assert.equal(g.water.get('16,7').expires,35);
  assert.ok([...g.water.values()].filter(w=>wall(w.x,w.y)).every(w=>!w.electric));
